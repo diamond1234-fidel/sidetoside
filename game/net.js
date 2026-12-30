@@ -26,7 +26,7 @@ export class Net{
    for(let i=0;i<6;i++)setTimeout(()=>this.ping(l),i*150)});
   c.on('data',d=>this.take(l,d));c.on('close',gone);c.on('error',gone);
   if(!this.beat)this.tend()}
- tend(){this.beat=setInterval(()=>{const t=performance.now();if(this.isHost&&t-(this.fresh||t)>40000)this.renew();for(const x of[...this.links]){if(x.in)this.ping(x);if(t-x.last>(x.in?6000:20000))this.gone(x)}},1000)}
+ tend(){this.beat=setInterval(()=>{const t=performance.now();if(this.isHost&&t-(this.fresh||t)>40000)this.renew();for(const x of[...this.links]){if(x.in)this.ping(x);if(t-x.last>(x.in?15000:20000))this.gone(x)}},1000)}
  gone(l){if(!this.links.includes(l))return;this.links=this.links.filter(x=>x!==l);try{l.c.close()}catch(e){}
   if(this.isHost){if(l.in)this.on.part?.(l)}
   else if(this.state==='linked'){if(l!==this.seat)return;this.on.lost?.();this.stop();this.set('off')}else if(this.state==='joining'&&this.ask){clearTimeout(this.timer);this.timer=setTimeout(this.ask,1500)}}

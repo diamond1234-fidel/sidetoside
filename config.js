@@ -1,3 +1,8 @@
+// The address of your race server (see the side-by-side-server folder), for example:
+//   export const SERVER='https://side-by-side-server.onrender.com';
+// Leave it empty to connect the phones to each other without a server, as described further down.
+export const SERVER='https://sidebackend.vercel.app';
+
 // How the phones find each other. The default is PeerJS's free public service, a public STUN server, and PeerJS's
 // free public relays for people on mobile data or strict Wi-Fi. The relays come with no promise that they are up.
 // If a race over mobile data won't connect, add a TURN relay from any provider to iceServers:

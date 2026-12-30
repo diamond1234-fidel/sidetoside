@@ -1,6 +1,6 @@
 # Side by Side
 
-A driving simulator and racing game for up to 20 players. It is plain files: no build step, no server and no database.
+A driving simulator and racing game for up to 20 players. It is plain files with no build step. Races between friends run through the race server in `side-by-side-server`.
 
 ## Put it on Vercel
 
@@ -17,7 +17,7 @@ Open the link on both phones. If someone can't open it without signing in, turn 
 
 ## Race friends
 
-1. One person taps **Make a room**. That phone is the host. Use the fastest phone, on Wi-Fi, and keep the game open on it: if the host leaves, the room closes.
+1. One person taps **Make a room** and becomes the host. If the host leaves, someone else takes over and the room stays open.
 2. The host taps **Send the race link**, or the others type the code and tap **Join**. Up to 20 people can race.
 3. The host picks the track, the length or laps, and how cars are chosen: everyone chooses, random cars, or one random car for all.
 4. The host taps **Start race**. Nobody has to press Ready, it only shows who is.
@@ -62,13 +62,11 @@ The figures are in `physics/realcars.js`, one line per car, if you want to chang
 
 ## How the phones connect
 
-Race data goes straight to the host's phone and back (WebRTC). PeerJS's free public service introduces the devices, using the room code. Everyone needs internet for that step, even on the same Wi-Fi.
+Everyone connects to your race server, whose address is `SERVER` in `config.js`. It works from any network, and many rooms can run at once. If someone's connection drops, the game reconnects by itself and their seat is held for 45 seconds.
 
-If a direct connection doesn't open within a few seconds, the game also tries a backup route through two free public message services (EMQX and HiveMQ). It is a little slower. Anyone who listens on those services could see the names, cars and positions sent that way. No other data is sent. You can remove them from `config.js`.
+Tick **Show this room to everyone** to put a room in the Open rooms list. Otherwise only people with the code or link can join.
 
-None of these free services promise to be up. Work and school networks may block all of them.
-
-A full room of 20 needs roughly 3 to 4 megabits a second of upload from the host.
+If `SERVER` is empty, the phones connect to each other instead, and the host's phone runs the room.
 
 ## Full screen on iPhone
 
