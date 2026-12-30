@@ -39,6 +39,19 @@ The drag strip gets wider as more people join, up to 20 lanes. The other tracks 
 - **Automatic gas** (in Options) drives forward by itself, so one hand can steer and brake.
 - Holding **Nitro** also holds the gas.
 
+- **Nitro** sits on the steering side: above the arrows or the slide pad, or in their place when you tilt.
+- **Arrange controls** (in Options, or behind the pause button) lets you drag each control and change its size. Everything snaps to a grid. Upright and sideways are saved separately, and so is each way of steering.
+- After a crash the car mends itself, except on Raw. Every race starts with an undamaged car.
+
+## Computer drivers
+
+The host adds them under **Computer drivers** in the Room tab, up to 20 cars in total. They only work in a room on the race server.
+
+- **Mixed** gives each one a random skill every race, from sharp to hopeless. **Easy, Medium and Hard** keep them alike.
+- **Boss** is the fastest. After each race it gets braver in the corners where it stayed clean and more careful where it slid. What it learns is saved on the host's phone, for each track.
+- They steer around the other cars, yours included, and use brakes and nitro. If you hit one, it doesn't get pushed.
+- They don't collect wins on the scoreboard.
+
 ## Tracks
 
 - **Neon Harbour**: a 5 km night city lap with wide, fast corners.
