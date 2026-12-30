@@ -28,7 +28,20 @@ Going before green is allowed, but it costs you: your head start is added back t
 
 **Fair race** is on by default. Every car gets its standard setup, fresh tyres and the host's driving help. Each player keeps their own gearbox choice. The host can turn it off.
 
-The drag strip gets wider as more people join, up to 20 lanes. The circuit starts three to a row in random order.
+The drag strip gets wider as more people join, up to 20 lanes. The other tracks start in random order. On the lap tracks that is three to a row.
+
+## Driving
+
+- **Arcade** is the default. The car turns where you point it and never spins. Tap **Drift** (or stab the brake) while turning to slide, which fills your **Nitro**. Walls push you back onto the road. If you get stuck, the game puts you back. Cars far behind refill nitro faster. Nitro is off on the plain drag strip. Arcade also adds a little push at low speed, so real cars' 0-100 times only match on Easy.
+- **Easy, Sport and Raw** use the realistic handling.
+- **Steering assistant**: Off, Light (follows the road when you let go) or Strong (steers itself, and you move left and right across the road). **Braking assistant** slows you for turns. Each player chooses their own, even in a fair race.
+- **Touch steering**: slide, arrow buttons or tilting the phone.
+
+## Tracks
+
+- **Neon Harbour**: a 5 km night city lap with wide, fast corners.
+- **One-turn road**: a straight, one smooth 30, 60 or 90 degree right turn, and another straight. 800 m to 10 km.
+- **Drag strip**, **Copper Bay circuit** and **Test ground**.
 
 ## Timing details, watching and the scoreboard
 

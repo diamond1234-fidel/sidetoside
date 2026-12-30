@@ -20,7 +20,7 @@ class Line{
  send(d){this.mq.pub(this.topic,JSON.stringify({c:this.cid,k:'d',d}))}
  close(){if(this.shut)return;this.shut=true;this.mq.pub(this.topic,JSON.stringify({c:this.cid,k:'x'}));this.open=false;this.end?.()}
 }
-const room=code=>'side-by-side-v4/'+code+'/';
+const room=code=>'side-by-side-v5/'+code+'/';
 // Host: listen on every service for people who can't get in directly
 export class Desk{
  constructor(urls,code,take){this.lines=new Map();this.all=urls.map(u=>{const mq=new Mq(u,[room(code)+'host'],{ready:()=>{this.up=true;this.ready?.()},msg:d=>{const c=typeof d?.c==='string'?d.c.slice(0,24):'';if(!c)return;let l=this.lines.get(c);if(d.k==='hi'){if(l)return;l=new Line(mq,room(code)+c,c,{role:d.role==='watch'?'watch':'race'});l.end=()=>this.lines.delete(c);this.lines.set(c,l);take(l);l.open=true;l.emit('open')}else if(l&&d.k==='d')l.emit('data',d.d);else if(l&&d.k==='x'){l.shut=true;l.open=false;this.lines.delete(c);l.emit('close')}}});return mq})}

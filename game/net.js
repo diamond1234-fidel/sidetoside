@@ -2,7 +2,7 @@
 // using a room code, and carries none of the race.
 import*as C from'../config.js';import{Desk,knock}from'./line.js';
 const PEER=C.PEER,RELAYS=C.RELAYS||[];
-const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PRE='side-by-side-v4-';
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PRE='side-by-side-v5-';
 export const RACERS=20;const MAX=26; // people racing, host included, and everyone who can join the host
 export const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
 export class Net{
@@ -71,5 +71,5 @@ export class Rival{
   for(let j=4;j<8;j++)o[j]=a[j]*(1-f)+c[j]*f*sg;const m=Math.hypot(o[4],o[5],o[6],o[7])||1;for(let j=4;j<8;j++)o[j]/=m;return o}
  // What to draw at the shared time t. Any correction is eased in over a few frames instead of jumping
  view(t){const dt=Math.max(0,Math.min(.25,(t-this.last)/1000));this.last=t;if(this.want)this.delay+=Math.max(-dt*25,Math.min(dt*80,this.want-this.delay));const o=this.at(t-this.delay);if(!o)return null;const p=this.shown;if(p&&dt>0){const k=Math.exp(-dt*9);let e=[0,1,2].map(j=>p[j+1]+o[j+8]*dt-o[j+1]);if(Math.hypot(...e)<12)for(let j=0;j<3;j++)o[j+1]+=e[j]*k;const s=o[4]*p[4]+o[5]*p[5]+o[6]*p[6]+o[7]*p[7]<0?-1:1,r=Math.exp(-dt*22);let m=0;for(let j=4;j<8;j++){o[j]=lerp(o[j],p[j]*s,r);m+=o[j]*o[j]}m=Math.sqrt(m)||1;for(let j=4;j<8;j++)o[j]/=m}else if(p)return p;return this.shown=o}
- fresh(t){return this.b.length>0&&t-this.b[this.b.length-1][0]<2500}
+ fresh(t){return this.b.length>0&&t-this.b[this.b.length-1][0]<8000}
 }
