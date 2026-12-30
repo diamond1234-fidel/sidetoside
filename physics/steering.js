@@ -5,7 +5,7 @@ export class Steering{
  // want: steering input from -1 to 1 (left +), or null for hands off. Mz: summed torque about the kingpins (Nm)
  step(dt,want,Mz,v){const max=this.lock*this.ratio,help=1-this.assist/(1+v/28);
   const rack=Mz/this.ratio*help;this.feel+=(rack-this.feel)*Math.min(1,dt*60);
-  let T=clamp(rack,-18,18)-.9*this.rate*(want===null?.42:1)-Math.sign(this.rate)*Math.min(.35,Math.abs(this.rate));
+  let T=clamp(rack,-18,18)-this.rate*((want===null?.38:.9)+clamp((v-18)*.045,0,want===null?2.6:.6))-Math.sign(this.rate)*Math.min(.35,Math.abs(this.rate));
   if(want!==null)T+=clamp((want*max-this.angle)*34-this.rate*2.6,-38,38);          // a firm pair of arms: 38 Nm at most
   this.rate=clamp(this.rate+T/this.inertia*dt,-17,17);this.angle+=this.rate*dt;           // about 970 degrees a second at most
   if(Math.abs(this.angle)>max){this.angle=clamp(this.angle,-max,max);this.rate=0}}

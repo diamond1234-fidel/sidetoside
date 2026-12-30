@@ -28,7 +28,7 @@ export class Tyre{
   const worn=1-.07*this.wear-.38*smooth(.82,1,this.wear);
   let ground=s.mu;if(s.cold)ground*=c.cold/.6*(s.id==='ice'?.85+.15*c.cold:1);if(s.loose)ground*=1+.12*g.rut;if(s.loose&&g.water>.2)ground*=s.id==='sand'?1.1:.82;
   const camber=1-1.6*lean*lean-.12*Math.abs(lean),sens=clamp(1-.13*df,.62,1.12);
-  const mu=c.mu*ground*heat*worn*sens*camber*(1-.55*press*press)*wet*(1-hydro);
+  const launch=this.hook!==1&&this.ux>0?1+((this.hook??1)-1)*(1-smooth(24,42,V))*clamp(this.ux*this.ux/(this.ux*this.ux+this.uy*this.uy+1e-9),0,1):1,mu=c.mu*(this.grip??1)*launch*ground*heat*worn*sens*camber*(1-.55*press*press)*wet*(1-hydro);
   // Slip at the peak. A softer sidewall or a looser surface needs more
   const soft=s.slip/(c.stiff*(1+.35*press)),kp=.098*soft*(1+.1*df),ap=Math.tan(7.4*RAD)*soft*(1+.16*df)*(1+.3*this.wear*0);
   // The patch deflects like bristles, so force builds over distance and holds the car at rest
@@ -51,7 +51,8 @@ export class Tyre{
   this.wear=clamp(this.wear+heatIn*(s.loose||s.cold?.25:1)*c.wear*1.1e-8*(1+Math.max(0,this.temp-c.best-30)*.03)*dt*(this.wearRate??1),0,1);
   o.Fx=Fx;o.Fy=Fy;o.Fz=Fz;o.Mz=-Fy*trail;o.kappa=k;o.alpha=Math.atan(a);o.rho=rho;o.mu=mu;o.heat=heatIn;o.slide=slide;o.patch=L;o.hydro=hydro;o.Vsx=Vsx;o.Vsy=Vy;o.trr=crr*Fz*Re;return o}
  // Two layers: tread surface and carcass. Sliding heats the first, flexing the second
- cool(dt,V,slideP,flexP,g,world){const road=world.temp(g.s,g.water),air=world.air,load=this.out.Fz>0?1:0,wet=Math.min(1,g.water);
+ cool(dt,V,slideP,flexP,g,world){const fast=1-(1-(this.rated??1))*smooth(55,85,V);slideP*=fast;flexP*=fast; // tyres rated for very high speed run cooler there
+  const road=world.temp(g.s,g.water),air=world.air,load=this.out.Fz>0?1:0,wet=Math.min(1,g.water);
   const qa=(5+3.4*Math.sqrt(V))*(this.temp-air),qr=load*(26+190*wet+(g.s.cold?60:0))*(this.temp-road),qc=95*(this.temp-this.core);
   this.temp+=dt*(slideP*.55+flexP*.3-qa-qr-qc)/3300;this.core+=dt*(qc+flexP*.7-(3+.9*Math.sqrt(V))*(this.core-air))/15000}
 }

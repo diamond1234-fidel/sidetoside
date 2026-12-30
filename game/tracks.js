@@ -1,9 +1,10 @@
 // The three places to drive. This file is only shapes and surfaces, so the physics tests can use it too.
 import{World}from'../physics/surface.js';import{clamp,smooth}from'../physics/math.js';
+export const MAXLEN=10000; // m, the longest drag strip
 export const TRACKS={drag:'Drag strip',circuit:'Copper Bay circuit',ground:'Test ground'};
 const spline=(c,n)=>{const out=[],m=c.length;for(let i=0;i<m;i++){const[a,b,d,e]=[c[(i+m-1)%m],c[i],c[(i+1)%m],c[(i+2)%m]];for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=j=>.5*(2*b[j]+(d[j]-a[j])*t+(2*a[j]-5*b[j]+4*d[j]-e[j])*t2+(3*b[j]-a[j]-3*d[j]+e[j])*t3);out.push([f(0),f(1)])}}return out};
 export function dragStrip(length){
- const L=clamp(+length||402,50,3000),stop=Math.max(450,Math.min(1100,L*.9+300)),end=L+stop,half=12;
+ const L=clamp(+length||402,50,MAXLEN),stop=Math.max(450,Math.min(L>3000?2200:1100,L*.9+300)),end=L+stop,half=12;
  const w=new World({surface:(x,z)=>Math.abs(x)<=half+.6?(z>-12&&z<18&&Math.abs(x)<8?'prep':z<end&&z>-70?'asphalt':z<end+90?'gravel':'grass'):'grass'});
  w.edge=(p,m)=>Math.abs(p[0])>half-m||p[2]>end+90-m-3||p[2]<-70+m+3;
  w.barrier=(P,r)=>{if(P[1]>1.2)return null;let h=[Math.abs(P[0])+r-half,[-Math.sign(P[0]),0,0]];const f=P[2]+r-end-90,b=-70-(P[2]-r);if(f>h[0])h=[f,[0,0,-1]];if(b>h[0])h=[b,[0,0,1]];return h[0]>0?h:null};

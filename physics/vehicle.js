@@ -5,14 +5,14 @@ export const DT=.001; // s. Fixed physics step
 export class Vehicle{
  constructor(spec,world,set={}){this.spec=spec;this.world=world;this.build(set);this.place(0,0,0)}
  // set: changes to the spec from the setup panel or a test
- build(set={}){const s=this.set={...this.spec,...set},zf=s.zf??s.wb/2,zr=zf-s.wb;this.zf=zf;
+ build(set={}){const s=this.set={...this.spec,...set};if(s.calm){s.arb=[s.arb[0]*1.7,s.arb[1]*.35];s.brakes={...s.brakes,bias:Math.min(.78,(s.brakes.bias||.62)+.08)}}const zf=s.zf??s.wb/2,zr=zf-s.wb;this.zf=zf;
   const bal=s.ballast||0,bz=s.ballastZ||0,by=.45,cz0=zr+s.split*s.wb,M=s.mass+bal;this.M=M;
   this.cg=[0,(s.mass*s.cgy+bal*by)/M,(s.mass*cz0+bal*bz)/M];const dz=cz0-this.cg[2],e=bal*(bz-this.cg[2])**2+s.mass*dz*dz;
   this.I=[s.inertia[2]+e+bal*.04,s.inertia[1]+e+bal*.1,s.inertia[0]+bal*.08].map((v,i)=>v);// about left, up and forward axes
   this.uns=2*s.unsprung[0]+2*s.unsprung[1];this.Ms=M-this.uns;
   const old=this.tyres;this.corners=[];this.tyres=[];this.w=[0,0,0,0];this.iw=[];this.spin=[0,0,0,0];
   for(let i=0;i<4;i++){const f=i<2?0:1,side=i%2?-1:1,R=s.R[f],F0=(s.mass*(f?1-s.split:s.split)/2-s.unsprung[f])*G,Fr=s.mass*G/4;
-   const p=(s.pressSet?.[f])??s.press[f],t=new Tyre({R,W:s.W[f],Fz0:s.mass*G/4*(s.W[f]*2/(s.W[0]+s.W[1])),kz:215e3*(s.W[f]/.225)**.5,press:p,p0:s.press[f],compound:s.compound});t.temp=t.comp.best-12;t.core=t.temp-4;t.wearRate=s.wearRate??1;if(s.tyreTemp!==undefined)t.temp=t.core=s.tyreTemp;if(s.wear)t.wear=s.wear;this.tyres.push(t);
+   const p=(s.pressSet?.[f])??s.press[f],t=new Tyre({R,W:s.W[f],Fz0:s.mass*G/4*(s.W[f]*2/(s.W[0]+s.W[1])),kz:215e3*(s.W[f]/.225)**.5,press:p,p0:s.press[f],compound:s.compound,grip:(s.grip??1)*(s.calm&&!f?.95:1),rated:s.rated??1,hook:(f?1:0)===0&&s.drive==='rwd'||f===1&&s.drive==='fwd'?1:s.hook??1});t.temp=t.comp.best-12;t.core=t.temp-4;t.wearRate=s.wearRate??1;if(s.tyreTemp!==undefined)t.temp=t.core=s.tyreTemp;if(s.wear)t.wear=s.wear;this.tyres.push(t);
    const defl=(F0+s.unsprung[f]*G)/t.radial();
    this.corners.push(new Corner({type:s.type[f],half:s.track[f]/2,R:R-defl,side,front:!f,x:side*s.track[f]/2,z:f?zr:zf,m:s.unsprung[f],k:s.k[f],bump:s.bump[f],rebound:s.rebound[f],preload:F0,travel:s.travel+(s.height||0),droop:s.droop-(s.height||0),camber0:s.camber[f]*RAD,toe0:s.toe[f]*RAD,y0:R-defl-(s.height||0),drop:s.height||0}));
    this.iw.push(.5*(s.unsprung[f]*.55)*R*R*1.45)}
@@ -65,7 +65,7 @@ export class Vehicle{
   const a=Math.min(1,dt*25);this.lat+=(dot(ac,Lx)/G-this.lat)*a;this.lon+=(dot(ac,Fz_)/G-this.lon)*a;this.hit=hit;this.measure();this.drift.step(dt,this)}
  // Engine to wheels. Each coupling passes whatever torque makes both sides match, up to what it can hold
  driveline(dt,T,v){const e=this.engine,b=this.box,s=this.set,inp=this.input,w=this.w,I=this.iw,sh=this.share;
-  const pads=this.aids.step(dt,this);let pedal=inp.throttle*this.aids.cut;if(b.next!==null&&b.mode!=='clutch'){const r=Math.abs(v/b.Rw*(b.next>0?b.gears[b.next-1]*b.final:0));pedal=b.next<b.gear&&r>e.w?.7:0}
+  const pads=this.aids.step(dt,this);let pedal=inp.throttle*this.aids.cut;if(s.vmax&&v>s.vmax-.6)pedal*=clamp((s.vmax+.1-v)*1.6,0,1);if(b.next!==null&&b.mode!=='clutch'){const r=Math.abs(v/b.Rw*(b.next>0?b.gears[b.next-1]*b.final:0));pedal=b.next<b.gear&&r>e.w?.7:0}
   b.wheel=w[0]*sh[0]+w[1]*sh[1]+w[2]*sh[2]+w[3]*sh[3];const Te=e.step(dt,pedal),cap=b.step(dt,e,this.local[2],inp.clutch,inp.throttle,inp.brake),R=b.ratio;
   const Tt=this.tyres.map((t,i)=>-t.out.Fx*(t.R-t.out.defl)),W=w.map((x,i)=>x+Tt[i]/I[i]*dt);let we=e.w+Te/e.inertia*dt,Tc=0;
   if(cap>0&&R){const win=R*(W[0]*sh[0]+W[1]*sh[1]+W[2]*sh[2]+W[3]*sh[3]),inv=1/e.inertia+R*R*(sh[0]**2/I[0]+sh[1]**2/I[1]+sh[2]**2/I[2]+sh[3]**2/I[3]);Tc=clamp((we-win)/(inv*dt),-cap,cap);b.slip=we-win}

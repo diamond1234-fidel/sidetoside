@@ -13,7 +13,7 @@ export class Transmission{
   if(this.mode==='auto'&&this.gear>0&&this.next===null&&this.wait<=0){const w=this.wheel*30/Math.PI,at=g=>Math.abs(w)*this.gears[g-1]*this.final,n=this.gears.length,g=this.gear;
    const up=e.redline*(.55+.42*throttle);if(g<n&&at(g)>up&&this.slipOk!==false)this.go(g+1);else if(g>1&&this.since>.9&&at(g-1)<e.redline*(.38+.46*throttle))this.go(g-1)}
   let want=this.next!==null?0:1;
-  if(this.mode!=='clutch'){const launch=e.idle+(e.redline-e.idle)*.38*throttle,syn=Math.abs(v/this.Rw*this.ratio)*30/Math.PI;if(this.next===null&&syn<launch)want=e.rpm<e.idle*1.02?0:throttle<.02?clamp((syn-e.idle*.75)/300,0,1):this.bite(clamp((e.rpm-e.idle)/(launch-e.idle),0,1.4)*1.15*e.full(e.rpm,e.boost)*Math.max(.12,e.th)/this.capacity)}
+  if(this.mode!=='clutch'){const launch=e.idle+(e.redline-e.idle)*(this.launch??.38)*throttle,syn=Math.abs(v/this.Rw*this.ratio)*30/Math.PI;if(this.next===null&&syn<launch)want=e.rpm<e.idle*1.02?0:throttle<.02?clamp((syn-e.idle*.75)/300,0,1):this.bite(clamp((e.rpm-e.idle)/(launch-e.idle),0,1.4)*1.15*e.full(e.rpm,e.boost)*Math.max(.12,e.th)/this.capacity)}
   if(this.mode!=='clutch'&&brake>.4&&Math.abs(v)<1.2)want=0; // brake held at a standstill: rev up, then release to launch
   want=Math.min(want,1-pedal);this.eng+=clamp(want-this.eng,-dt*28,dt*(this.mode==='clutch'?28:9));return this.gear===0?0:this.capacity*smooth(0,1,this.eng)}
 }

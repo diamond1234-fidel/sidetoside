@@ -1,28 +1,45 @@
-// Racing a friend. The two devices talk straight to each other (WebRTC). A small public service introduces them,
+// Rooms. The host's device connects to one other racer and to anyone watching. Devices talk straight to each other (WebRTC). A small public service introduces them,
 // using a room code, and carries none of the race.
 import{PEER}from'../config.js';
-const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PRE='two-lane-duel-v1-';
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PRE='side-by-side-v2-';
+const MAX=8; // people in a room besides the host
 export const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
 export class Net{
- constructor(on){this.on=on;this.offset=0;this.best=1e9;this.rtt=0;this.state='off';this.last=0;this.seq=0;this.got=-1}
+ constructor(on){this.on=on;this.offset=0;this.best=1e9;this.rtt=0;this.state='off';this.seq=0;this.links=[];this.seat=null;this.role=null}
  static ok(){return !/claude/.test(location.hostname)&&!!(window.Peer&&window.RTCPeerConnection)}
  now(){return performance.now()+this.offset} // the host's clock, in ms
- host(){this.isHost=true;const go=n=>{const u=new Uint32Array(5);crypto.getRandomValues(u);this.code=[...u].map(x=>ABC[x%ABC.length]).join('');this.open(PRE+this.code,p=>{this.set('waiting');p.on('connection',c=>{if(this.conn&&this.conn.open){c.on('open',()=>{c.send({k:'full'});setTimeout(()=>c.close(),500)});return}this.link(c)})},e=>{if(e.type==='unavailable-id'&&n<4){this.peer.destroy();go(n+1);return true}})};go(0)}
- join(code){this.isHost=false;this.code=cleanCode(code);this.open(undefined,p=>{this.set('joining');this.link(p.connect(PRE+this.code,{reliable:false,serialization:'json'}));this.timer=setTimeout(()=>{if(this.state==='joining')this.fail("Couldn't reach your friend's phone. Put both phones on the same Wi-Fi and try again.")},15000)})}
- open(id,ready,err){this.set('starting');let p;try{p=this.peer=new window.Peer(id,PEER)}catch(e){this.fail("This browser can't connect to another device.");return}p.on('open',()=>ready(p));p.on('error',e=>{if(err&&err(e))return;if(this.conn?.open)return;this.fail({'peer-unavailable':'No room with that code. Check the code, and that your friend still has the room open.','network':"Can't reach the matching service. Check your internet connection.",'server-error':"Can't reach the matching service. Check your internet connection.",'socket-error':"Can't reach the matching service. Check your internet connection."}[e.type]||'The connection failed. Try again.')});p.on('disconnected',()=>{if(!p.destroyed&&this.state!=='off')setTimeout(()=>{try{!p.destroyed&&p.disconnected&&p.reconnect()}catch(e){}},1500)})}
- link(c){this.conn=c;c.on('open',()=>{clearTimeout(this.timer);this.last=performance.now();this.got=-1;this.best=1e9;this.set('linked');for(let i=0;i<6;i++)setTimeout(()=>this.ping(),i*150);clearInterval(this.beat);this.beat=setInterval(()=>{this.ping();if(performance.now()-this.last>6000)this.drop()},1000);this.on.open?.()});c.on('data',d=>this.take(d));c.on('close',()=>{if(this.conn===c)this.drop()});c.on('error',()=>{if(this.conn===c)this.drop()})}
- drop(){if(this.state!=='linked')return;clearInterval(this.beat);const c=this.conn;this.conn=null;try{c.close()}catch(e){}this.on.lost?.();if(this.isHost)this.set('waiting');else{this.set('off');this.peer?.destroy()}}
- ping(){this.send({k:'ping',t:performance.now()})}
- take(d){if(!d||typeof d!=='object')return;this.last=performance.now();if(d.k==='ping'){if(Number.isFinite(d.t))this.send({k:'pong',t:d.t,h:performance.now()})}
-  else if(d.k==='pong'){const r=performance.now()-d.t;if(r>=0&&Number.isFinite(d.h)){this.rtt=this.rtt?this.rtt*.8+r*.2:r;if(!this.isHost&&r<this.best+2){this.best=Math.min(this.best,r);this.offset=d.h+r/2-performance.now()}this.best+=.5}}
-  else if(d.k==='s'){if(!(d.n>this.got))return;this.got=d.n;if(Array.isArray(d.d)&&d.d.length===35&&d.d.every(Number.isFinite))this.on.state?.(d.d)}
+ get watchers(){return this.links.filter(l=>l!==this.seat&&l.in).length}
+ host(){this.isHost=true;this.role='host';const go=n=>{const u=new Uint32Array(5);crypto.getRandomValues(u);this.code=[...u].map(x=>ABC[x%ABC.length]).join('');this.open(PRE+this.code,p=>{this.set('waiting');p.on('connection',c=>this.link(c))},e=>{if(e.type==='unavailable-id'&&n<4){this.peer.destroy();go(n+1);return true}})};go(0)}
+ join(code,role='race'){this.isHost=false;this.code=cleanCode(code);this.open(undefined,p=>{this.set('joining');this.link(p.connect(PRE+this.code,{reliable:false,serialization:'json',metadata:{role}}));this.timer=setTimeout(()=>{if(this.state==='joining')this.fail("Couldn't reach the other phone. Put both phones on the same Wi-Fi and try again.")},15000)})}
+ open(id,ready,err){this.set('starting');let p;try{p=this.peer=new window.Peer(id,PEER)}catch(e){this.fail("This browser can't connect to another device.");return}let was=false;p.on('open',()=>{if(was)return;was=true;ready(p)});p.on('error',e=>{if(err&&err(e))return;if(this.state==='linked'||this.isHost&&was)return;this.fail({'peer-unavailable':'No room with that code. Check the code, and that your friend still has the room open.','network':"Can't reach the matching service. Check your internet connection.",'server-error':"Can't reach the matching service. Check your internet connection.",'socket-error':"Can't reach the matching service. Check your internet connection."}[e.type]||'The connection failed. Try again.')});p.on('disconnected',()=>{if(!p.destroyed&&this.state!=='off')setTimeout(()=>{try{!p.destroyed&&p.disconnected&&p.reconnect()}catch(e){}},1500)})}
+ link(c){const l={c,in:false,got:-1,last:performance.now()};this.links.push(l);const gone=()=>this.gone(l);
+  c.on('open',()=>{l.last=performance.now();if(this.isHost){if(this.links.length>MAX){c.send({k:'full'});setTimeout(()=>{try{c.close()}catch(e){}},500);return}
+    l.in=true;const race=c.metadata?.role!=='watch'&&!this.seat;if(race)this.seat=l;this.to(l,{k:'role',role:race?'race':'watch',asked:c.metadata?.role!=='watch'});if(race){this.set('linked');this.on.open?.()}else this.on.watcher?.(l)}
+   for(let i=0;i<6;i++)setTimeout(()=>this.ping(l),i*150)});
+  c.on('data',d=>this.take(l,d));c.on('close',gone);c.on('error',gone);
+  if(!this.beat)this.beat=setInterval(()=>{const t=performance.now();for(const x of[...this.links]){if(x.in)this.ping(x);if(t-x.last>(x.in?6000:20000))this.gone(x)}},1000)}
+ gone(l){if(!this.links.includes(l))return;this.links=this.links.filter(x=>x!==l);try{l.c.close()}catch(e){}
+  if(this.isHost){if(this.seat===l){this.seat=null;this.on.lost?.();this.set('waiting')}else if(l.in)this.on.unwatch?.(l)}
+  else if(this.state==='linked'){this.on.lost?.();this.stop();this.set('off')}else if(this.state==='joining')this.fail('The connection failed. Try again.')}
+ ping(l){this.to(l,{k:'ping',t:performance.now()})}
+ take(l,d){if(!d||typeof d!=='object')return;l.last=performance.now();const main=!this.isHost||l===this.seat;
+  if(d.k==='ping'){if(Number.isFinite(d.t))this.to(l,{k:'pong',t:d.t,h:performance.now()})}
+  else if(d.k==='pong'){const r=performance.now()-d.t;if(main&&r>=0&&Number.isFinite(d.h)){this.rtt=this.rtt?this.rtt*.8+r*.2:r;if(!this.isHost&&r<this.best+2){this.best=Math.min(this.best,r);this.offset=d.h+r/2-performance.now()}this.best+=.5}}
+  else if(d.k==='role'&&!this.isHost){clearTimeout(this.timer);l.in=true;this.seat=l;this.role=d.role==='watch'?'watch':'race';this.set('linked');this.on.open?.(!!d.asked)}
+  else if(d.k==='bye')this.gone(l)
+  else if(!main)return; // people watching have no say in the race
+  else if(d.k==='s'){if(!(d.n>l.got))return;l.got=d.n;if(okState(d.d))this.on.state?.(d.d)}
   else this.on.msg?.(d)}
- send(o){try{if(this.conn?.open)this.conn.send(o)}catch(e){}}
- sendState(a){const c=this.conn;if(!c?.open)return;if((c.dataChannel?.bufferedAmount||0)>20000)return;this.send({k:'s',n:++this.seq,d:a})}
+ to(l,o){try{if(l?.c.open)l.c.send(o)}catch(e){}}
+ send(o){this.to(this.seat,o)} // to the other racer, or from a guest to the host
+ cast(o,light){if(!this.isHost)return;for(const l of this.links)if(l.in&&l!==this.seat&&!(light&&(l.c.dataChannel?.bufferedAmount||0)>20000))this.to(l,o)} // to everyone watching
+ sendState(a){const l=this.seat;if(l?.c.open&&(l.c.dataChannel?.bufferedAmount||0)<=20000)this.to(l,{k:'s',n:++this.seq,d:a});this.cast({k:'w',i:0,d:a},true)}
  set(s,m){this.state=s;this.on.status?.(s,m)}
- fail(m){clearTimeout(this.timer);clearInterval(this.beat);this.peer?.destroy();this.conn=null;this.set('failed',m)}
- leave(){clearTimeout(this.timer);clearInterval(this.beat);this.send({k:'bye'});const p=this.peer;this.peer=null;this.conn=null;this.state='off';setTimeout(()=>p?.destroy(),200);this.offset=0;this.set('off')}
+ stop(){clearTimeout(this.timer);clearInterval(this.beat);this.beat=null;const p=this.peer;this.peer=null;this.links=[];this.seat=null;setTimeout(()=>p?.destroy(),200)}
+ fail(m){this.stop();this.set('failed',m)}
+ leave(){this.state='off';for(const l of this.links)this.to(l,{k:'bye'});this.stop();this.offset=0}
 }
+export const okState=d=>Array.isArray(d)&&d.length===35&&d.every(Number.isFinite);
 // Your friend's car, drawn a moment behind so it moves smoothly
 const r3=x=>Math.round(x*1000)/1000,r4=x=>Math.round(x*1e4)/1e4;
 export const pack=(t,c)=>[Math.round(t*10)/10,...c.pos.map(r3),...c.q.map(r4),...c.vel.map(r3),r4(c.yaw),...c.corners.map(k=>r3(k.q)),r4(c.wheels?.[0].toe||0),r4(c.wheels?.[1].toe||0),...c.w.map(x=>Math.round(x*10)/10),...c.tyres.map(y=>r3(Math.min(30,y.out.slide||0))),...c.tyres.map(y=>Math.round(Math.min(2e5,y.out.heat||0))),Math.round(c.engine.rpm),r3(c.engine.load||0),r3(c.input.brake),c.box.gear,c.hit>0?1:0];
