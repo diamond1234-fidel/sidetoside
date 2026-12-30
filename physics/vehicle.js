@@ -1,0 +1,86 @@
+// The car: body motion, and how all the systems act on it.
+import{G,RAD,clamp,smooth,dot,cross,add,scale,len,norm,axes,toWorld,toBody}from'./math.js';
+import{Tyre,COMPOUNDS}from'./tyre.js';import{Corner}from'./suspension.js';import{Steering}from'./steering.js';import{Engine}from'./engine.js';import{Transmission}from'./transmission.js';import{couple}from'./differential.js';import{Brakes}from'./brakes.js';import{Aero}from'./aero.js';import{Cage}from'./deform.js';import{DriftMeter}from'./drift.js';import{Aids}from'./aids.js';
+export const DT=.001; // s. Fixed physics step
+export class Vehicle{
+ constructor(spec,world,set={}){this.spec=spec;this.world=world;this.build(set);this.place(0,0,0)}
+ // set: changes to the spec from the setup panel or a test
+ build(set={}){const s=this.set={...this.spec,...set},zf=s.zf??s.wb/2,zr=zf-s.wb;this.zf=zf;
+  const bal=s.ballast||0,bz=s.ballastZ||0,by=.45,cz0=zr+s.split*s.wb,M=s.mass+bal;this.M=M;
+  this.cg=[0,(s.mass*s.cgy+bal*by)/M,(s.mass*cz0+bal*bz)/M];const dz=cz0-this.cg[2],e=bal*(bz-this.cg[2])**2+s.mass*dz*dz;
+  this.I=[s.inertia[2]+e+bal*.04,s.inertia[1]+e+bal*.1,s.inertia[0]+bal*.08].map((v,i)=>v);// about left, up and forward axes
+  this.uns=2*s.unsprung[0]+2*s.unsprung[1];this.Ms=M-this.uns;
+  const old=this.tyres;this.corners=[];this.tyres=[];this.w=[0,0,0,0];this.iw=[];this.spin=[0,0,0,0];
+  for(let i=0;i<4;i++){const f=i<2?0:1,side=i%2?-1:1,R=s.R[f],F0=(s.mass*(f?1-s.split:s.split)/2-s.unsprung[f])*G,Fr=s.mass*G/4;
+   const p=(s.pressSet?.[f])??s.press[f],t=new Tyre({R,W:s.W[f],Fz0:s.mass*G/4*(s.W[f]*2/(s.W[0]+s.W[1])),kz:215e3*(s.W[f]/.225)**.5,press:p,p0:s.press[f],compound:s.compound});t.temp=t.comp.best-12;t.core=t.temp-4;t.wearRate=s.wearRate??1;if(s.tyreTemp!==undefined)t.temp=t.core=s.tyreTemp;if(s.wear)t.wear=s.wear;this.tyres.push(t);
+   const defl=(F0+s.unsprung[f]*G)/t.radial();
+   this.corners.push(new Corner({type:s.type[f],half:s.track[f]/2,R:R-defl,side,front:!f,x:side*s.track[f]/2,z:f?zr:zf,m:s.unsprung[f],k:s.k[f],bump:s.bump[f],rebound:s.rebound[f],preload:F0,travel:s.travel+(s.height||0),droop:s.droop-(s.height||0),camber0:s.camber[f]*RAD,toe0:s.toe[f]*RAD,y0:R-defl-(s.height||0),drop:s.height||0}));
+   this.iw.push(.5*(s.unsprung[f]*.55)*R*R*1.45)}
+  this.steer=new Steering(s.steer);this.engine=new Engine(s.engine);const fw=s.drive==='rwd'?0:s.drive==='fwd'?1:s.front;this.share=[fw/2,fw/2,(1-fw)/2,(1-fw)/2];
+  this.box=new Transmission({...s.box,mode:s.mode||'auto',Rw:s.R[s.drive==='fwd'?0:1]*.98});this.brakes=new Brakes({...s.brakes,...(s.abs===undefined?{}:{abs:s.abs})});this.aero=new Aero(s.aero);
+  this.cage=new Cage({...s.size,rigid:s.mass/1300});this.drift=new DriftMeter();this.aids=new Aids(s);this.input={throttle:0,brake:0,steer:0,hand:0,clutch:0};this.clock=0;this.reaction=0;this.lat=this.lon=0;this.absorbed=0;this.arb=1}
+ place(x,z,heading,v=0){const h=this.world.shape(x,z);this.pos=[x,h+this.cg[1]+(this.set.height||0)+.004,z];
+  const e=.8,s=Math.sin(heading),c=Math.cos(heading),pitch=Math.atan2(this.world.shape(x+s*e,z+c*e)-this.world.shape(x-s*e,z-c*e),2*e),cy=Math.cos(heading/2),sy=Math.sin(heading/2),cp=Math.cos(-pitch/2),sp=Math.sin(-pitch/2);
+  this.q=[cy*sp,sy*cp,-sy*sp,cy*cp];this.vel=[s*v,0,c*v];this.om=[0,0,0];
+  this.corners.forEach((c,i)=>{c.q=0;c.wv=0;this.w[i]=v/(this.tyres[i].R*.98);this.tyres[i].ux=this.tyres[i].uy=0});this.steer.angle=this.steer.rate=0;
+  const b=this.box;b.gear=1;b.next=null;if(v>3){while(b.gear<b.gears.length&&v/b.Rw*b.ratio*30/Math.PI>this.engine.redline*.72)b.gear++;b.eng=1;this.engine.w=v/b.Rw*b.ratio}else{b.eng=0;this.engine.w=this.engine.idle*Math.PI/30}
+  this.engine.on=true;this.drift.reset();this.A=axes(this.q);this.wheels=null;this.measure()}
+ repair(){this.cage.reset();for(const c of this.corners)c.bend={toe:0,camber:0,dx:0,dz:0,rate:1,runout:0};this.aero.loss=[0,0];this.arb=1;this.seen=0;this.hurt=null}
+ measure(){this.local=toBody(this.A,this.vel);this.speed=Math.hypot(this.vel[0],this.vel[2]);this.roll=Math.asin(clamp(-this.A[0][1],-1,1));this.pitch=Math.asin(clamp(this.A[2][1],-1,1));this.yaw=this.om[1]}
+ step(dt=DT){
+  const W=this.world,A=this.A=axes(this.q),[Lx,U,Fz_]=A,inp=this.input,cg=this.cg,wW=toWorld(A,this.om),s=this.set;this.clock+=dt;
+  let F=[0,0,0],T=[0,0,0];const push=(f,r)=>{F=add(F,f);T=add(T,cross(r,f))};
+  const front=Math.hypot(this.local[0],this.local[2]);
+  // Steering, moved by the tyres' torque from the last step
+  this.steer.step(dt,inp.steer,this.kingpin||0,front);const ang=this.steer.angles(s.wb,s.track[0]);
+  const bar=[0,1].map(a=>(this.corners[a*2].q-this.corners[a*2+1].q)*s.arb[a]*this.arb);let king=0;const wheels=[];
+  for(let i=0;i<4;i++){const c=this.corners[i],t=this.tyres[i],g=c.geometry(),b=c.bend;
+   const toe=(-c.side*c.toe0)+b.toe+(c.front?ang[i]:0)+c.side*c.q*(c.type==='macpherson'?-.05:.02),lp=[c.x+b.dx-cg[0],c.y0+c.q-cg[1],c.z+b.dz-cg[2]],r=toWorld(A,lp),P=add(this.pos,r);
+   let v=add(this.vel,cross(wW,r));v=add(v,U,c.wv-dot(v,U));
+   const gr=W.sample(P[0],P[2]),n=gr.n,run=b.runout*Math.cos(this.spin[i]),dist=(P[1]-gr.h)*n[1],stand=smooth(.12,.45,dot(U,n)),defl=stand>0?clamp(t.R+run-dist,0,t.R*.45):0;
+   const cs=Math.cos(toe),sn=Math.sin(toe),dir=add(scale(Fz_,cs),Lx,sn);let f=add(dir,n,-dot(dir,n));f=norm(f);const l=cross(n,f);
+   // Tilt of the wheel to the left, against the road: static, linkage, caster and body lean together
+   const caster=c.front?-Math.sin(s.caster*RAD)*Math.sin(ang[i])*-1:0,lean=c.side*(c.camber0+g.camber)+b.camber+caster+Math.asin(clamp(dot(U,l),-1,1));
+   const kz=t.radial(),vn=dot(v,n);let Fz=defl>0?stand*clamp(kz*defl-vn*Math.min(1,defl/.004)*420,0,60000):0;
+   const Vx=dot(v,f),Vy=dot(v,l),o=t.step(dt,Fz,defl,Vx,Vy,this.w[i],lean,gr,W);
+   if(Fz>0&&(gr.water>.05||gr.s.loose))if((this.tick=(this.tick||0)+1)%9===0)W.disturb(P[0],P[2],.09*Math.min(1,front/4),gr.s.loose?.01+.03*Math.min(1,o.slide/6):0);
+   // Links carry part of the load: sideways by the roll centre, lengthways by anti-dive and anti-squat
+   const bv=dot(add(this.vel,cross(wW,r)),U),rel=c.wv-bv,Fs=c.force(rel,(i%2?-1:1)*bar[i>>1]),out=o.Fy*c.side,J=-out*g.slope+(c.front?-1:1)*o.Fx*s.anti[c.front?0:1];
+   c.wv+=dt*((Fz*dot(n,U)-Fs-J)/c.m-G*U[1]);
+   push(scale(U,Fs+J),r);const flat=add(scale(f,o.Fx),l,o.Fy),low=add(r,U,-(t.R-defl));
+   F=add(F,flat);T=add(T,cross(low,scale(l,o.Fy)));T=add(T,cross(r,scale(f,o.Fx)));T=add(T,n,o.Mz);      // drive and brake torque act on the body below
+   if(c.front){const trail=Math.tan(s.caster*RAD)*t.R*.8;king+=o.Mz-o.Fy*trail+c.side*-o.Fx*(.012+Math.abs(b.toe)*.05)}
+   c.q=clamp(c.q+(c.wv-bv)*dt,-c.droop-.12,c.travel+.12);c.load=Fz;wheels.push({P,f,l,n,cp:add(P,n,-dist),toe,lean,gr,Fs,J,Vx,Vy})}
+  this.kingpin=king;this.wheels=wheels;
+  this.driveline(dt,T,front);
+  // Air
+  const rh=[0,1].map(a=>{const z=a?this.zf-s.wb:this.zf;return(s.size.y0||.12)+(s.height||0)-(this.corners[a*2].q+this.corners[a*2+1].q)/2}),ae=this.aero.step(this.local[2],this.local[0],rh);
+  if(ae.V>.5){const hd=norm(this.vel);push(scale(hd,-ae.drag),scale(U,this.aero.height-cg[1]));push(scale(U,-ae.front),scale(Fz_,this.zf-cg[2]));push(scale(U,-ae.rear),scale(Fz_,this.zf-s.wb-cg[2]))}
+  // Crash structure and anything that scrapes the ground
+  const hit=this.cage.step(dt,{pos:this.pos,A,vel:this.vel,wW,cg,M:this.M},W,push);if(this.cage.changed!==this.seen&&hit>=0)this.damage();
+  // Body motion. Along its up axis only the sprung mass moves; sideways and ahead, all of it does
+  const Fu=dot(F,U),ac=add(add(scale(F,1/this.M),U,Fu/this.Ms-Fu/this.M),[0,-G,0]);this.vel=add(this.vel,ac,dt);this.pos=add(this.pos,this.vel,dt);
+  const tb=toBody(A,T),w=this.om,I=this.I;this.om=[w[0]+dt*(tb[0]-(I[2]-I[1])*w[1]*w[2])/I[0],w[1]+dt*(tb[1]-(I[0]-I[2])*w[2]*w[0])/I[1],w[2]+dt*(tb[2]-(I[1]-I[0])*w[0]*w[1])/I[2]].map(x=>clamp(x,-18,18));
+  const h=toWorld(A,this.om),[x,y,z,q]=this.q,k=dt/2,nq=[x+k*(h[0]*q+h[1]*z-h[2]*y),y+k*(h[1]*q+h[2]*x-h[0]*z),z+k*(h[2]*q+h[0]*y-h[1]*x),q-k*(h[0]*x+h[1]*y+h[2]*z)],m=Math.hypot(...nq);this.q=nq.map(v=>v/m);
+  const a=Math.min(1,dt*25);this.lat+=(dot(ac,Lx)/G-this.lat)*a;this.lon+=(dot(ac,Fz_)/G-this.lon)*a;this.hit=hit;this.measure();this.drift.step(dt,this)}
+ // Engine to wheels. Each coupling passes whatever torque makes both sides match, up to what it can hold
+ driveline(dt,T,v){const e=this.engine,b=this.box,s=this.set,inp=this.input,w=this.w,I=this.iw,sh=this.share;
+  const pads=this.aids.step(dt,this);let pedal=inp.throttle*this.aids.cut;if(b.next!==null&&b.mode!=='clutch'){const r=Math.abs(v/b.Rw*(b.next>0?b.gears[b.next-1]*b.final:0));pedal=b.next<b.gear&&r>e.w?.7:0}
+  b.wheel=w[0]*sh[0]+w[1]*sh[1]+w[2]*sh[2]+w[3]*sh[3];const Te=e.step(dt,pedal),cap=b.step(dt,e,this.local[2],inp.clutch,inp.throttle,inp.brake),R=b.ratio;
+  const Tt=this.tyres.map((t,i)=>-t.out.Fx*(t.R-t.out.defl)),W=w.map((x,i)=>x+Tt[i]/I[i]*dt);let we=e.w+Te/e.inertia*dt,Tc=0;
+  if(cap>0&&R){const win=R*(W[0]*sh[0]+W[1]*sh[1]+W[2]*sh[2]+W[3]*sh[3]),inv=1/e.inertia+R*R*(sh[0]**2/I[0]+sh[1]**2/I[1]+sh[2]**2/I[2]+sh[3]**2/I[3]);Tc=clamp((we-win)/(inv*dt),-cap,cap);b.slip=we-win}
+  we-=Tc/e.inertia*dt;e.w=Math.max(0,we);if(b.mode==='clutch'&&e.rpm<e.idle*.42)e.on=false;if(e.on&&e.w<30)e.w=30;
+  const Td=sh.map(x=>x*Tc*R);W.forEach((_,i)=>W[i]+=Td[i]/I[i]*dt);
+  const lock=(a,c,d,drive)=>{const x=couple(d,W[a],W[c],I[a],I[c],drive,dt);W[a]-=x/I[a]*dt;W[c]+=x/I[c]*dt;Td[a]-=x;Td[c]+=x};
+  if(s.drive==='awd'){const x=couple(s.center,(W[0]+W[1])/2,(W[2]+W[3])/2,2*I[0],2*I[2],Tc*R,dt)/2;for(let i=0;i<4;i++){const d=i<2?-x:x;W[i]+=d/I[i]*dt;Td[i]+=d}}
+  if(s.drive!=='rwd')lock(0,1,s.drive==='fwd'?s.diff:s.diff,(Td[0]+Td[1]));if(s.drive!=='fwd')lock(2,3,s.diff,(Td[2]+Td[3]));
+  // Brakes and rolling resistance oppose the spin, and can hold a wheel still but never turn it
+  const Tb=this.brakes.step(dt,inp.brake,inp.hand,this.tyres,w,v,pads),used=[];
+  for(let i=0;i<4;i++){const stop=Math.abs(W[i])*I[i]/dt,h=Math.min(stop,Tb[i]),r=Math.min(stop-h,this.tyres[i].out.trr),g=Math.sign(W[i]),x=-g*(h+r);W[i]+=x/I[i]*dt;used.push(h*Math.abs((w[i]+W[i])/2));Td[i]+=-g*h;
+   const M=-Td[i],a=this.wheels[i].l;T[0]+=a[0]*M;T[1]+=a[1]*M;T[2]+=a[2]*M;this.w[i]=W[i];this.spin[i]=(this.spin[i]+W[i]*dt)%(Math.PI*2)}
+  this.brakes.used=used;this.Tc=Tc;this.Td=Td}
+ // Crushed structure changes how the car drives
+ damage(){this.seen=this.cage.changed;const w={};this.corners.forEach((c,i)=>{const d=this.cage.near([c.x,c.y0,c.z]),b=c.bend,m=len(d);if(m<.003)return;b.dx=clamp(d[0]*.55,-.2,.2);b.dz=clamp(d[2]*.55,-.25,.25);b.toe=clamp(d[2]*c.side*-.55+d[0]*(c.front?.35:-.35),-.4,.4);b.camber=clamp(d[0]*.9,-.35,.35);b.rate=clamp(1-m*1.3,.35,1);b.runout=clamp((m-.05)*.035,0,.009)});
+  const f=len(this.cage.near([0,.3,this.set.size.L/2],1.1)),r=len(this.cage.near([0,.6,-this.set.size.L/2],1.1));this.aero.loss=[clamp(f*2.4,0,.9),clamp(r*2.4,0,.9)];this.arb=clamp(1-this.cage.energy/9e5,.4,1)}
+}
+export{COMPOUNDS};

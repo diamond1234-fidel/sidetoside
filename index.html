@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Side by Side racing</title>
+<meta name="claude:search" content="A 3D driving simulator and two-player racing game for phones and computers. You drive on a drag strip of any length, a seaside circuit or a test ground, with real tyre, suspension, engine and crash physics. It has five invented cars, live telemetry, car setup, weather, and races against a friend on another phone using a room code.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1a1013">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap">
+<style>
+:root{--ink:#fff8ec;--red:#c8202b;--dark:#1a1013;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--b:max(12px,env(safe-area-inset-bottom));--t:max(10px,env(safe-area-inset-top))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{color-scheme:dark;background:#1a1013;color:var(--ink);font:500 17px/1.35 "Saira Condensed","Arial Narrow",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}canvas{display:block}#view{position:fixed;inset:0;touch-action:none}
+button,select,input{font:700 17px/1.1 "Saira Condensed","Arial Narrow",sans-serif;color:var(--ink)}
+button{background:#3a2a2e;border:0;border-radius:7px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#4b373c}button:disabled,input:disabled,fieldset:disabled{opacity:.45;cursor:default}button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:var(--dark)}
+button.main{background:var(--red);font-size:22px;min-height:52px;padding:0 26px}button.main:hover{background:#e2313c}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+input[type=text],input[type=number],select{background:#0f090b;border:1px solid #6b5559;border-radius:7px;min-height:44px;padding:0 10px;width:100%;-webkit-user-select:text;user-select:text}
+input[type=range]{width:100%;height:32px;accent-color:var(--red);margin:0}input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);margin:0}
+.k{color:#d6c7bd;font-size:15px;margin:4px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="view"></div>
+<p id="loading" style="position:fixed;inset:0;display:grid;place-items:center;margin:0;font-size:24px">Building the cars and tracks…</p>
+
+<style>
+#menu{position:fixed;inset:0 auto 0 0;width:min(460px,60vw);background:#1a1013ee;display:flex;flex-direction:column}
+#menu .scroll{overflow-y:auto;flex:1;padding:var(--t) 16px 12px var(--l);-webkit-overflow-scrolling:touch}
+h1{font-size:clamp(32px,5vw,46px);line-height:.95;margin:4px 0 8px;font-weight:800}
+#menu h2{font-size:19px;margin:18px 0 6px;font-weight:700}
+.row{display:flex;gap:7px;flex-wrap:wrap}.row>button{flex:1 1 auto}
+.sw{flex:0 0 44px!important;padding:0;background:var(--c)!important;border:3px solid #1a1013;box-shadow:0 0 0 1px #6b5559}.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+#foot{padding:10px 16px var(--b) var(--l);background:#120a0c;display:flex;gap:12px;align-items:center}#gonote{font-size:15px;line-height:1.2}
+#lenrow{display:grid;grid-template-columns:1fr 92px;gap:10px;align-items:center}
+#roomcode{font-size:44px;font-weight:800;letter-spacing:.12em;line-height:1.1;margin:2px 0 8px;-webkit-user-select:text;user-select:text}#code{text-transform:uppercase}
+#joinrow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:8px}#menumsg{color:#ffb8a8;margin:8px 0 0;min-height:1.3em}
+#sharelink{word-break:break-all;-webkit-user-select:text;user-select:text}
+label.c{display:flex;gap:10px;align-items:center;min-height:44px}
+@media(orientation:portrait){#menu{width:auto;inset:36% 0 0 0}}
+</style>
+<main id="menu" hidden><div class="scroll">
+<h1>Side by Side</h1>
+<h2>Track</h2><div class="row" id="tracks"></div>
+<div id="lenbox"><h2><label for="len">Length in metres</label></h2><div id="lenrow"><input type="range" id="len" min="50" max="3000" step="10"><input type="number" id="lennum" min="50" max="3000" inputmode="numeric" aria-label="Length in metres"></div><div class="row" id="lens" style="margin-top:7px"><button type="button" data-m="201">⅛ mile</button><button type="button" data-m="402">¼ mile</button><button type="button" data-m="804">½ mile</button><button type="button" data-m="1000">1 km</button><button type="button" data-m="1609">1 mile</button></div></div>
+<div id="lapbox"><h2><label for="laps">Race length: <span id="lapsout"></span></label></h2><input type="range" id="laps" min="1" max="20" step="1"></div>
+<p class="k" id="groundnote">No clock here. Try every road surface, drift, hit bumps and crash into walls.</p><p class="k" id="record"></p>
+<h2>Race a friend</h2>
+<div id="duo"><label for="name" class="k">Your name</label><input type="text" id="name" maxlength="14" autocomplete="off" placeholder="So your friend knows it's you"><div id="joinrow"><button type="button" id="mkroom">Make a room</button><input type="text" id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="or type a code" aria-label="Room code"><button type="button" id="jnroom">Join</button></div></div>
+<p id="nonet" class="k">Friend races work on your own hosted copy. This preview page blocks connections between phones.</p>
+<div id="room" hidden><p id="roomstate" style="margin:0" role="status"></p><div id="roomhost"><div id="roomcode"></div></div><p id="themcar" style="margin:4px 0"></p><label class="c" id="contactbox"><input type="checkbox" id="contact">Cars can hit each other</label><div class="row"><button type="button" id="share">Send the link</button><button type="button" id="leave">Leave the room</button></div><p class="k" id="sharelink" hidden></p></div>
+<p id="menumsg" role="alert"></p>
+<h2>Car</h2><div class="row" id="carlist"></div><p class="k" id="carnote"></p><div class="row" id="colors" style="margin-top:8px"></div>
+<h2>Driving help</h2><div class="row" id="helps"></div><p class="k" id="helpnote"></p>
+<h2>Touch steering</h2><div class="row" id="steers"></div><label class="k" for="sens" style="display:block;margin-top:8px">Steering sensitivity</label><input type="range" id="sens" min=".6" max="1.8" step=".1">
+<h2>Workshop</h2><div class="row"><button type="button" id="m-setup">Car setup</button><button type="button" id="m-weather">Weather</button><button type="button" id="m-tests">Physics tests</button></div>
+<h2>Keyboard</h2><p class="k">Arrows or WASD drive. Space handbrake, Shift clutch, Q and E gears, X half throttle. C camera, R reset, F repair, G force arrows, T slow motion, M sound, Esc menu. Gamepads work too.</p>
+</div><div id="foot"><button class="main" id="go" type="button">Drive</button><span id="gonote" role="status"></span></div></main>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000a}.driving #hud{display:block}
+#tl{position:absolute;left:var(--l);top:var(--t);font-variant-numeric:tabular-nums}#time{font-size:clamp(34px,6vw,50px);font-weight:800;line-height:1}#tl span{display:block}
+#gap{font-weight:700;font-size:19px}
+#note{position:absolute;left:18%;right:18%;top:27%;text-align:center;font-size:clamp(22px,4.4vw,42px);font-weight:800;line-height:1.05}
+#lights{position:absolute;left:50%;top:var(--t);transform:translateX(-50%);display:flex;gap:7px;background:#120a0ce0;padding:8px 10px;border-radius:8px}#lights i{width:26px;height:26px;border-radius:50%;background:#3a2f31}#lights i.lit{background:var(--c);box-shadow:0 0 14px var(--c)}
+#speed{position:absolute;left:50%;bottom:var(--b);transform:translateX(-50%);text-align:center;font-variant-numeric:tabular-nums;width:190px}#kmh{font-size:clamp(46px,9vw,84px);font-weight:800;line-height:.85}#gear{font-size:28px;font-weight:800;margin-left:8px}
+#revs{height:9px;background:#120a0ca8;border-radius:3px;overflow:hidden;margin-top:7px}#rev{display:block;height:100%;transform-origin:left;transform:scaleX(.1);background:var(--ink)}
+#aid,#drift{height:1.3em;font-weight:700}#drift{color:#ffd23f}
+#tyreicons{position:absolute;right:-46px;bottom:10px;display:grid;grid-template-columns:11px 11px;gap:7px 9px}#tyreicons i{height:21px;border-radius:3px;background:#4fbf7a}
+#map{position:absolute;right:var(--r);top:calc(var(--t) + 54px);width:clamp(100px,16vw,170px);height:clamp(74px,12vw,130px)}
+#strip{position:absolute;left:25%;right:25%;top:calc(var(--t) + 52px);height:4px;background:#fff8ec90;border-radius:2px}#strip i{position:absolute;top:-6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2px solid var(--ink)}
+#top{position:fixed;right:var(--r);top:var(--t);display:none;gap:7px}.driving #top{display:flex}#top button{background:#1a1013c8}
+#places{position:fixed;left:var(--l);top:calc(var(--t) + 40px)}#places summary{background:#1a1013c8;border-radius:7px;padding:11px 14px;font-weight:700;list-style:none;cursor:pointer;min-height:44px}#placelist{display:grid;gap:5px;margin-top:5px;max-height:calc(100vh - 120px);overflow:auto}
+</style>
+<div id="hud"><div id="tl"><div id="time">0.000</div><span id="sub"></span><span id="bestt"></span><span id="gap"></span></div>
+<div id="lights" hidden aria-hidden="true"><i style="--c:#fff2c4"></i><i style="--c:#ffb01f"></i><i style="--c:#ffb01f"></i><i style="--c:#ffb01f"></i><i style="--c:#35ff6b"></i><i style="--c:#ff2a25"></i></div>
+<div id="note" role="status"></div><div id="strip" hidden><i id="dthem"></i><i id="dme"></i></div><canvas id="map" hidden aria-hidden="true"></canvas>
+<div id="speed"><div id="drift"></div><div id="aid"></div><span id="kmh">0</span><span id="gear">N</span><div style="font-size:14px;line-height:1">km/h</div><div id="revs"><i id="rev"></i></div><div id="tyreicons" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></div>
+<div id="top"><button id="b-reset" type="button">Reset</button><button id="b-cam" type="button">Camera</button><button id="b-menu" type="button">Menu</button></div>
+<details id="places" class="scroll" hidden><summary>Go to</summary><div id="placelist"></div></details>
+
+<style>
+#touch{display:none}.touch.driving #touch{display:block}#b-up,#b-down,#clu{display:none}.manual #b-up,.manual #b-down,.clutch #clu{display:block}
+.touch #speed{left:46%;width:150px}.touch #kmh{font-size:clamp(40px,7vw,60px)}.touch #gear{font-size:23px}.touch #tyreicons{right:auto;left:-44px}.touch #note{font-size:clamp(19px,3.3vw,28px);left:24%;right:24%;top:21%}
+#wheelpad{position:fixed;left:0;bottom:0;width:41%;height:66%;touch-action:none}#knob{position:absolute;left:calc(var(--l) + 86px);top:62%;width:112px;height:112px;margin:-56px;border-radius:50%;background:#1a101380;pointer-events:none}#knob i{display:block;position:absolute;inset:0;border:9px solid #fff8ecb8;border-radius:50%}#knob i:after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:9px;margin-top:-4px;background:#fff8ecb8}
+#touch>button{position:fixed;touch-action:none;background:#1a1013a8;padding:0;font-size:17px}#touch>button.on{background:var(--red)}
+#gas{right:var(--r);bottom:var(--b);width:92px;height:min(168px,47vh)}#brk{right:calc(var(--r) + 102px);bottom:var(--b);width:92px;height:min(132px,38vh)}#hnd{right:calc(var(--r) + 204px);bottom:var(--b);width:76px;height:64px}
+#clu{right:calc(var(--r) + 204px);bottom:calc(var(--b) + 72px);width:76px;height:58px}#b-up,#b-down{width:58px;height:52px;right:var(--r)}#b-up{right:calc(var(--r));bottom:calc(var(--b) + min(168px,47vh) + 8px)}#b-down{right:calc(var(--r) + 66px);bottom:calc(var(--b) + min(168px,47vh) + 8px)}
+#turn{display:none}@media(orientation:portrait){.touch.driving #turn{display:grid;position:fixed;inset:0;background:#1a1013f2;place-items:center;text-align:center;font-size:28px;font-weight:800;padding:30px;z-index:9}}
+</style>
+<div id="touch"><div id="wheelpad" aria-label="Slide to steer"><div id="knob"><i></i></div></div><button id="gas" type="button">Gas</button><button id="brk" type="button">Brake</button><button id="hnd" type="button">Hand<br>brake</button><button id="clu" type="button">Clutch</button><button id="b-up" type="button">Up</button><button id="b-down" type="button">Down</button></div>
+<div id="turn">Turn your phone sideways to drive</div>
+
+<style>
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);max-height:94vh;overflow:auto;background:#1a1013f5;border-radius:12px;padding:16px 18px;z-index:5}.card h2{margin:0 0 8px;font-size:clamp(24px,4vw,32px);line-height:1.05;font-weight:800}
+.card table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.card th{text-align:left;font-weight:500;padding:4px 0}.card td,.card tr:first-child th+th{text-align:right;font-weight:700;padding:4px 0 4px 12px}#pause .row>button{flex:1 1 30%}
+#panel{position:fixed;right:0;top:0;bottom:0;width:min(400px,44vw);background:#1a1013ec;z-index:6;display:flex;flex-direction:column;padding:var(--t) var(--r) 0 14px}#panel.full{width:auto;left:0;padding-left:var(--l)}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#tabs button{padding:0 11px}#x-panel{margin-left:auto}#panel .scroll{overflow:auto;flex:1;padding-bottom:var(--b);-webkit-overflow-scrolling:touch}
+body:has(#panel:not([hidden]):not(.full)) :is(#top,#map){right:calc(min(400px,44vw) + 14px)}body:has(#panel:not([hidden]):not(.full)) :is(#speed,#note){transform:translateX(calc(-50% - min(200px,22vw)))}
+#cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 16px}#cars div{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}#cars b{white-space:nowrap}#graph{width:100%;height:90px;margin-top:8px}
+#tyres{overflow-x:auto;margin-top:8px}#tyres table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}#tyres th{text-align:left;font-weight:500;padding:2px 6px 2px 0}#tyres thead th{font-weight:700;vertical-align:bottom;line-height:1.05;text-align:right}#tyres td{text-align:right;font-weight:700;padding:2px 0 2px 6px;white-space:nowrap}#tyres tr:last-child td{white-space:normal;font-size:13px;line-height:1.1}
+@media(max-height:420px){.card{padding:10px 16px}.card h2{font-size:22px;margin-bottom:3px}.card th,.card td,.card tr:first-child th+th{padding-top:1px;padding-bottom:1px}#rrec{margin:2px 0!important;font-size:15px}#rrec:empty{display:none}}
+fieldset{border:0;padding:0;margin:0}.sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.chk{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0}.chk label{display:flex;gap:8px;align-items:center;min-height:40px}.sl{display:grid;grid-template-columns:1fr auto;margin-top:6px}.sl input{grid-column:1/-1}.sl output{font-weight:700}#panel.full fieldset{columns:2;column-gap:30px}#panel.full fieldset>*{break-inside:avoid}
+#tests h3{margin:14px 0 4px;font-size:18px}.tr{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:4px 0}.tr b.y{color:#58d68d}.tr b.n{color:#ff8a7a}.tr small{display:block;color:#cbbab0;font-size:14px}
+</style>
+<section class="card" id="pause" hidden aria-label="Paused"><h2>Paused</h2><p class="k" id="pnote"></p><div class="row"><button class="main" id="p-go" type="button">Keep driving</button><button id="p-restart" type="button">Restart</button><button id="p-quit" type="button">Quit to menu</button><button id="p-repair" type="button">Repair</button><button id="p-arrows" type="button">Force arrows</button><button id="p-slow" type="button">Slow motion</button><button id="p-live" type="button">Telemetry</button><button id="p-setup" type="button">Car setup</button><button id="p-sound" type="button">Sound on or off</button></div></section>
+<section class="card" id="result" hidden aria-label="Result"><h2 id="rh"></h2><table><tbody id="rt"></tbody></table><p id="rrec" style="color:#ffd23f;margin:6px 0"></p><div class="row"><button class="main" id="again" type="button">Go again</button><button id="rmenu" type="button">Menu</button><button id="rclose" type="button">Keep driving</button></div></section>
+<aside id="panel" hidden><div id="tabs"><button data-t="live" type="button">Telemetry</button><button data-t="setup" type="button">Setup</button><button data-t="weather" type="button">Weather</button><button data-t="tests" type="button">Tests</button><button id="x-panel" type="button">Close</button></div><div class="scroll"><div id="live"></div><div id="setup" hidden></div><div id="weather" hidden></div><div id="tests" hidden></div></div></aside>
+
+<script defer src="vendor/three.min.js"></script><script defer src="vendor/peerjs.min.js"></script><script defer src="car.js"></script>
+<script type="module" src="game/main.js"></script>
+</body></html>
