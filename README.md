@@ -44,6 +44,39 @@ The drag strip gets wider as more people join, up to 20 lanes. The other tracks 
 - After the finish the car brakes to a stop by itself, and cars that have finished can't be hit. **Keep driving** on the results gives you the car back.
 - After a crash the car mends itself, except on Raw. Every race starts with an undamaged car.
 
+## Cars and custom parts
+
+- 27 different bodies, all designed for this game: supercars, hypercars, sports cars, muscle, saloons, hot hatches, SUVs, off-road, a 1960s classic, a rally car and track cars. Cars with real names use published power, weight and speed figures on the body that suits their type. They are not copies of how those cars look.
+- **Custom parts** (Car tab): wheels, paint finish, rear wing, window tint, ride height, underglow, brake calipers and flame colour. They change the look only. Everyone in the room sees them.
+- Power, gears, brakes and grip are in **Car setup**. With **Fair race** on, everyone gets the standard setup.
+
+## Exhausts and sound
+
+All sound is made by the game, with no recordings. Each kind of car has its own engine note and habits.
+
+- Lifting off at high revs: pops, crackles or bangs. Changing down: a double bang. Changing up: one short brap.
+- Rally and similar turbo cars bang quickly off the gas (anti-lag). Hold gas and brake at the line for launch-control flames.
+- Lifting off a turbo: **pssshh** on most cars, **stututu** on rally cars, hot hatches and a few others.
+- Big V8s mutter as they roll. Electric cars have no exhaust effects.
+
+## Traffic, power-ups and sky
+
+The host sets these in the Race tab. They also work alone.
+
+- **Traffic**: off, one way or two way. In two-way traffic, cars come at you on the left. None on the drag strip or test ground.
+- **Power-ups**: drive through one to carry it, up to three. Tap **Use**, or press B or Enter.
+  - **Surge** burst of speed, **Hunter** chases the car ahead, **Shockwave** throws back everyone close, **Storm** strikes the leader's road, **Trap** drops behind you, **Shield** blocks one hit, **Mend** repairs the car and fills nitro.
+- **Sky**: automatic, sunny, sunset, cloudy, foggy or night. Rain is under **Weather**.
+- **Drift boost**: the longer you hold a drift, the bigger the push when it ends. The bar and the sparks show how much you have.
+
+## Losing connection
+
+Close the page, lose signal or refresh, and you come back to the same place in the race with the same seat, for up to 4 minutes.
+
+## Graphics
+
+**Auto** in Options lowers the sharpness, then the glow, if the phone slows down. **Low** also turns off shadows.
+
 ## Computer drivers
 
 The host adds them under **Computer drivers** in the Room tab, up to 20 cars in total. They only work in a room on the race server.

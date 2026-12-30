@@ -66,23 +66,26 @@ export class Vehicle{
  // Arcade handling. The tyres, engine and suspension still run underneath, but the car turns the way you ask and never spins.
  // turn: -1 to 1, left +. A stab of brake or handbrake while turning starts a drift; steer the other way to end it
  arcade(dt){const X=this.world;if(X.edge?.(this.pos,2)){const w=X.barrier([this.pos[0],Math.min(this.pos[1],X.shape(this.pos[0],this.pos[2])+.5),this.pos[2]],1.15);if(w){ // walls turn you back onto the road and cost a little speed, more if you hit them square
-    const[pen,n]=w,out=dot(this.vel,n);this.pos=add(this.pos,n,Math.min(pen,.4));if(out<0){const c=1-Math.min(.35,-out*.012);this.vel=scale(add(this.vel,n,-out*1.12),c);this.hit=Math.max(this.hit,this.M*Math.min(260,-out*22));this.sliding=0}const q=[n[2],0,-n[0]],g=dot(q,this.A[2])<0?-1:1;this.wallh=Math.atan2(q[0]*g+n[0]*.12,q[2]*g+n[2]*.12);this.scrape=.3}}if(this.scrape>0)this.scrape-=dt;
+    const[pen,n]=w,out=dot(this.vel,n);this.pos=add(this.pos,n,Math.min(pen,.4));if(out<0){if(out<-3&&!(this.crashT>0)){this.crashT=.16;this.crashed={f:-out,n,by:'wall'};this.crumple(n,Math.min(.34,(-out-3)*.013))}if(out<-30){this.free=.4;this.om=[this.om[0],this.om[1]+(Math.random()-.5)*3,this.om[2]]}const c=1-Math.min(.35,-out*.012);this.vel=scale(add(this.vel,n,-out*1.12),c);this.hit=Math.max(this.hit,this.M*Math.min(260,-out*22));this.sliding=0}const q=[n[2],0,-n[0]],g=dot(q,this.A[2])<0?-1:1;this.wallh=Math.atan2(q[0]*g+n[0]*.12,q[2]*g+n[2]*.12);this.scrape=.3}}if(this.scrape>0)this.scrape-=dt;if(this.crashT>0)this.crashT-=dt;if(this.turbo>0)this.turbo-=dt;
   const i=this.input,v=this.speed,u=clamp(i.turn||0,-1,1),W=this.wheels;if(this.free>0)this.free-=dt;if(this.hit>this.M*45&&!(this.scrape>0))this.free=.22;const down=W&&W.reduce((n,_,k)=>n+(this.tyres[k].out.Fz>0),0)>=2&&this.A[1][1]>.7;
   if(!down||this.local[2]<-.5||this.speed<.5){this.aw=this.yaw;this.sliding=0;this.nos=0;this.v0=v;return}
   const h=Math.atan2(this.A[2][0],this.A[2][2]),d=Math.atan2(this.vel[0],this.vel[2]),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),b=wrap(h-d),grip=this.wheels[0].gr.s.mu*(this.wheels[0].gr.water>.3?.85:1);
-  if(!this.sliding&&v>14&&Math.abs(u)>.35&&(i.hand>.5||i.brake>.35))this.sliding=Math.sign(u);if(this.sliding){this.slid=(this.slid||0)+dt;if(v<9||this.slid>.45&&(u*this.sliding<-.35||Math.abs(b)<4*RAD&&Math.abs(u)<.3)){this.sliding=0;this.slid=0}}else this.slid=0;
-  const s=this.sliding;let want;const most=Math.min(v/8.5,(s?30:24)*grip/v,1.45);want=(s?s*most*.35+u*most*.95+clamp(s*32*RAD-b,-.5,.5)*1.1*(v>12?1:.5):u*most)+(i.follow||0)*v;if(this.scrape>0){const e=wrap(this.wallh-h);if(Math.abs(e)<1.5&&e*want<=0||Math.abs(e)>.15)want=clamp(e*5,-2.2,2.2)}
+  // Drifting: tap Drift in a turn and the tail swings out. Steering in tightens the slide, easing off opens it, and letting the wheel
+  // go or steering the other way ends it. The longer the slide, the bigger the shove when it ends
+  if(!this.sliding&&v>12&&Math.abs(u)>.22&&(i.hand>.5||i.brake>.35)){this.sliding=Math.sign(u);this.slid=this.charge=this.loose=0;this.aw=(this.aw??this.yaw)+this.sliding*1.5}
+  if(this.sliding){const us=u*this.sliding;this.slid+=dt;this.loose=us<.12?(this.loose||0)+dt:0;this.charge=(this.charge||0)+dt*clamp(Math.abs(b)/(26*RAD),0,1.5);if(v<8||this.slid>.3&&(us<-.4||this.loose>.32||Math.abs(b)<4*RAD&&this.slid>.7)){const q=this.charge;this.tier=q>3.4?3:q>1.9?2:q>.85?1:0;if(this.tier&&v>14){this.turbo=Math.max(this.turbo||0,[0,.55,1,1.7][this.tier]);this.kick=this.tier}this.sliding=0;this.slid=this.charge=0}}else this.slid=0;
+  const s=this.sliding;let want;const most=Math.min(v/8.5,(s?30:24)*grip/v,1.45);want=(s?clamp(b*1.8,-31*grip/v,31*grip/v)+clamp(s*(this.loose>0?Math.max(0,1-this.loose*3.4):1)*(28+17*clamp(u*s,-.6,1))*RAD-b,-.6,.6)*5.2:u*most)+(i.follow||0)*v;if(this.scrape>0){const e=wrap(this.wallh-h);if(Math.abs(e)<1.5&&e*want<=0||Math.abs(e)>.15)want=clamp(e*5,-2.2,2.2)}
   if(!(this.free>0)){this.aw=(this.aw??this.yaw)+clamp(want-(this.aw??this.yaw),-(s?7:this.scrape>0?20:6)*dt,(s?7:this.scrape>0?20:6)*dt);this.om=[this.om[0]*(1-dt*2),this.aw,this.om[2]*(1-dt*2)]}else this.aw=this.yaw;
   // Swing the direction of travel towards the nose, quickly when gripping and slowly when drifting
-  const turn=clamp(b*(s?1.5:9),-(s?30:34)*grip/v,(s?30:34)*grip/v)*dt,c=Math.cos(turn),n=Math.sin(turn),[x,y,z]=this.vel;this.vel=[x*c+z*n,y,z*c-x*n];
+  const turn=clamp(b*(s?1.8:9),-(s?31:34)*grip/v,(s?31:34)*grip/v)*dt,c=Math.cos(turn),n=Math.sin(turn),[x,y,z]=this.vel;this.vel=[x*c+z*n,y,z*c-x*n];
   // Nitro, and a little push that keeps speed up through a drift
   this.tank=this.tank??.5;const go=i.nitro&&this.tank>.01&&i.throttle>.2;this.nos=go?1:0;this.tank=clamp(this.tank+dt*(go?-.3:.03*(i.refill||1)+(s?.13:0)),0,1);// Hard steering never bogs the car down
   const pw=this.pwr||(this.pwr=Math.max(...this.set.engine.curve.map(([q,t])=>q*t*Math.PI/30))),got=(v-(this.v0??v))/dt,ask=i.throttle>.3&&i.brake<.05&&v<Math.min(45,this.set.vmax||99)?i.throttle*Math.min(4.5*grip,.6*pw/this.M/Math.max(4,v))*clamp((45-v)/12,0,1):0;this.lag=(this.lag||0)+(clamp(ask-got,0,6)-(this.lag||0))*Math.min(1,dt*20);
-  const push=(this.lag+(go?8.5:0)+(s&&i.throttle>.3?3.5:0))*clamp(1.5-v/150,.25,1)*dt;if(push){this.vel[0]+=Math.sin(h)*push;this.vel[2]+=Math.cos(h)*push}this.v0=Math.hypot(this.vel[0],this.vel[2]);
+  const push=(this.lag+(go?8.5:0)+(this.turbo>0&&i.brake<.3?8:0)+(s&&i.throttle>.3?4.6:0))*clamp(1.5-v/150,.25,1)*dt;if(push){this.vel[0]+=Math.sin(h)*push;this.vel[2]+=Math.cos(h)*push}this.v0=Math.hypot(this.vel[0],this.vel[2]);
   this.measure()}
  // Engine to wheels. Each coupling passes whatever torque makes both sides match, up to what it can hold
  driveline(dt,T,v){const e=this.engine,b=this.box,s=this.set,inp=this.input,w=this.w,I=this.iw,sh=this.share;
-  const pads=this.aids.step(dt,this);let pedal=inp.throttle*this.aids.cut;if(s.vmax&&v>s.vmax-.6&&!this.nos)pedal*=clamp((s.vmax+.1-v)*1.6,0,1);if(b.next!==null&&b.mode!=='clutch'){const r=Math.abs(v/b.Rw*(b.next>0?b.gears[b.next-1]*b.final:0));pedal=b.next<b.gear&&r>e.w?.7:0}
+  const pads=this.aids.step(dt,this);let pedal=inp.throttle*this.aids.cut;if(s.vmax&&v>s.vmax-.6&&!this.nos&&!(this.turbo>0))pedal*=clamp((s.vmax+.1-v)*1.6,0,1);if(b.next!==null&&b.mode!=='clutch'){const r=Math.abs(v/b.Rw*(b.next>0?b.gears[b.next-1]*b.final:0));pedal=b.next<b.gear&&r>e.w?.7:0}
   b.wheel=w[0]*sh[0]+w[1]*sh[1]+w[2]*sh[2]+w[3]*sh[3];const Te=e.step(dt,pedal),cap=b.step(dt,e,this.local[2],inp.clutch,inp.throttle,inp.brake),R=b.ratio;
   const Tt=this.tyres.map((t,i)=>-t.out.Fx*(t.R-t.out.defl)),W=w.map((x,i)=>x+Tt[i]/I[i]*dt);let we=e.w+Te/e.inertia*dt,Tc=0;
   if(cap>0&&R){const win=R*(W[0]*sh[0]+W[1]*sh[1]+W[2]*sh[2]+W[3]*sh[3]),inv=1/e.inertia+R*R*(sh[0]**2/I[0]+sh[1]**2/I[1]+sh[2]**2/I[2]+sh[3]**2/I[3]);Tc=clamp((we-win)/(inv*dt),-cap,cap);b.slip=we-win}
@@ -97,6 +100,8 @@ export class Vehicle{
    const M=-Td[i],a=this.wheels[i].l;T[0]+=a[0]*M;T[1]+=a[1]*M;T[2]+=a[2]*M;this.w[i]=W[i];this.spin[i]=(this.spin[i]+W[i]*dt)%(Math.PI*2)}
   this.brakes.used=used;this.Tc=Tc;this.Td=Td}
  // Crushed structure changes how the car drives
+ // Push the bodywork in where a wall was hit, for looks: the car still drives
+ crumple(n,k){const A=this.A,l=[dot(n,A[0]),dot(n,A[1]),dot(n,A[2])],N=this.cage.nodes;let far=-1e9;for(const q of N)far=Math.max(far,-(q.p[0]*l[0]+q.p[2]*l[2]));for(const q of N){const e=far+(q.p[0]*l[0]+q.p[2]*l[2]);if(e<.75){const a=k*(1-e/.75)*(.7+.6*Math.abs(Math.sin(q.p[0]*9+q.p[1]*7+q.p[2]*5)));q.d=[clamp(q.d[0]+l[0]*a,-.42,.42),clamp(q.d[1]-a*.22,-.3,.3),clamp(q.d[2]+l[2]*a,-.5,.5)]}}this.cage.changed++;this.seen=this.cage.changed}
  damage(){this.seen=this.cage.changed;const w={};this.corners.forEach((c,i)=>{const d=this.cage.near([c.x,c.y0,c.z]),b=c.bend,m=len(d);if(m<.003)return;b.dx=clamp(d[0]*.55,-.2,.2);b.dz=clamp(d[2]*.55,-.25,.25);b.toe=clamp(d[2]*c.side*-.55+d[0]*(c.front?.35:-.35),-.4,.4);b.camber=clamp(d[0]*.9,-.35,.35);b.rate=clamp(1-m*1.3,.35,1);b.runout=clamp((m-.05)*.035,0,.009)});
   const f=len(this.cage.near([0,.3,this.set.size.L/2],1.1)),r=len(this.cage.near([0,.6,-this.set.size.L/2],1.1));this.aero.loss=[clamp(f*2.4,0,.9),clamp(r*2.4,0,.9)];this.arb=clamp(1-this.cage.energy/9e5,.4,1)}
 }

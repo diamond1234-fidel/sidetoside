@@ -1,6 +1,6 @@
 // Arrange the touch controls yourself. Each button remembers which bottom corner it belongs to, how far it is from it and its
 // size, so a layout still fits when the browser's bars come and go. Upright and sideways, and each way of steering, have their own.
-const $=i=>document.getElementById(i),IDS=['wheelpad','al','ar','nos','gas','brk','hnd','clu','b-up','b-down'];
+const $=i=>document.getElementById(i),IDS=['wheelpad','al','ar','nos','gas','brk','hnd','clu','pow','b-up','b-down'];
 export class Layout{
  constructor(store,save){this.all=store;this.save=save;this.on=false;this.sel=null;this.made();}
  get key(){const c=document.body.classList;return(innerWidth>innerHeight?'side':'up')+(c.contains('tilt')?'-tilt':c.contains('arrows')?'-arrows':'-slide')+(c.contains('autogas')?'-auto':'')}

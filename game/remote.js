@@ -3,7 +3,7 @@ import{T,phone}from'./kit.js';import{CarView,LiteView}from'./cars3d.js';import{R
 function tag(text){const c=document.createElement('canvas');c.width=256;c.height=56;const x=c.getContext('2d');x.font='800 38px "Saira Condensed","Arial Narrow",sans-serif';const w=Math.min(250,x.measureText(text).width+26);x.fillStyle='#1a1013b8';x.fillRect(128-w/2,4,w,48);x.fillStyle='#fff8ec';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,30,240);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false}));s.scale.set(2.3,.5,1);return s}
 export class Remote{
  // lite: a simpler drawing without dents, for a full field
- constructor(scene,world,info,lite){this.info=info;this.scene=scene;this.lite=lite;const s=this.spec=specOf(info.car,info.real);if(lite)this.view=new LiteView(scene,s,info.color);else{this.cage=new Cage({...s.size,rigid:s.mass/1300});this.view=new CarView(scene,info.car,s,info.color,this.cage)}
+ constructor(scene,world,info,lite){this.info=info;this.scene=scene;this.lite=lite;const s=this.spec=specOf(info.car,info.real);if(lite)this.view=new LiteView(scene,s,info.color,info.mods);else{this.cage=new Cage({...s.size,rigid:s.mass/1300});this.view=new CarView(scene,info.car,s,info.color,this.cage,info.mods)}
   const f=new Vehicle(s,world);this.cg=f.cg;this.base=f.corners.map(c=>[c.x,c.y0,c.z]);this.spin=[0,0,0,0];this.view.group.visible=false;this.path=new Rival();this.tag=tag(info.name);this.tag.visible=false;scene.add(this.tag)}
  push(d,now){this.path.push(d,now)}
  restart(){this.path=new Rival();this.away=false;this.pv=this.fw=this.acc=null;if(!this.lite)this.view.dent(new Float32Array(this.cage.nodes.length*3))}
