@@ -22,7 +22,7 @@ Open the link on both phones. If someone can't open it without signing in, turn 
 3. The host picks the track, the length or laps, and how cars are chosen: everyone chooses, random cars, or one random car for all.
 4. The host taps **Start race**. Nobody has to press Ready, it only shows who is.
 
-**Restart** is at the top of the screen. Alone, it restarts at once. For the host it restarts everyone, after a second tap. For everyone else it asks the host.
+On a phone, **Restart** is behind the pause button. On a computer it's at the top of the screen. Alone, it restarts at once. For the host it restarts everyone. For everyone else it asks the host.
 
 Going before green is allowed, but it costs you: your head start is added back to your time, plus 1 second.
 
@@ -35,7 +35,9 @@ The drag strip gets wider as more people join, up to 20 lanes. The other tracks 
 - **Arcade** is the default. The car turns where you point it and never spins. Tap **Drift** (or stab the brake) while turning to slide, which fills your **Nitro**. Walls push you back onto the road. If you get stuck, the game puts you back. Cars far behind refill nitro faster. Nitro is off on the plain drag strip. Arcade also adds a little push at low speed, so real cars' 0-100 times only match on Easy.
 - **Easy, Sport and Raw** use the realistic handling.
 - **Steering assistant**: Off, Light (follows the road when you let go) or Strong (steers itself, and you move left and right across the road). **Braking assistant** slows you for turns. Each player chooses their own, even in a fair race.
-- **Touch steering**: slide, arrow buttons or tilting the phone.
+- **Touch steering**: slide, arrow buttons or tilting the phone. Works with the phone upright or sideways.
+- **Automatic gas** (in Options) drives forward by itself, so one hand can steer and brake.
+- Holding **Nitro** also holds the gas.
 
 ## Tracks
 

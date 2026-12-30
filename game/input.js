@@ -27,6 +27,8 @@ export class Input{
  read(dt,c){const k=this.k,t=this.t,i=c.input,g=navigator.getGamepads?[...navigator.getGamepads()].find(p=>p&&p.connected&&p.axes.length>1):null;let s=null,gas=Math.max(k.up?(k.half?.5:1):0,t.gas),br=Math.max(k.dn?1:0,t.brake),hand=Math.max(k.hand?1:0,t.hand),cl=Math.max(k.clutch?1:0,t.clutch),fine=false;
   if(k.l||k.r)s=(k.l?1:0)-(k.r?1:0);else if(t.steer!==null){s=t.steer;fine=true}else if(this.mode==='tilt'&&this.live){s=Math.abs(this.tilt)<.04?0:this.tilt;fine=true}
   if(g){const b=n=>g.buttons[n]?.value||0,a=g.axes[0];if(Math.abs(a)>.09){s=-Math.sign(a)*Math.pow((Math.abs(a)-.09)/.91,1.4);fine=true}gas=Math.max(gas,b(7));br=Math.max(br,b(6));hand=Math.max(hand,b(0));cl=Math.max(cl,b(2));for(const[n,f]of[[5,'gearUp'],[4,'gearDown'],[3,'camera'],[8,'reset']]){if(b(n)>.5&&!(this.gp||{})[n])this.on[f]?.();(this.gp=this.gp||{})[n]=b(n)>.5}}
+  if(this.auto&&this.live&&!this.hold&&!this.rest&&!(br>.05))gas=1;
+  if(t.nitro&&this.arcade&&!this.hold&&!(br>.05))gas=1; // one thumb can hold Nitro without letting go of the gas
   const up=v=>dt*(v?5.5:9);this.gas+=clamp(gas-this.gas,-up(0),up(1)*(t.gas?2:1));this.br+=clamp(br-this.br,-dt*10,dt*6);
   // In automatic, stop, let go of the brake and press it again to reverse. The pedals then swap. Never on the start line
   const B=c.box;let G=this.gas,R=this.br;if(B.mode==='auto'){const v=c.local[2];if(Math.abs(v)>1.5||this.hold)this.armed=false;else if(this.br<.05)this.armed=true;if(B.gear>0&&this.armed&&this.br>.3&&this.gas<.05&&Math.abs(v)<.5){this.rt=(this.rt||0)+dt;if(this.rt>.25)B.go(-1)}else this.rt=0;if(B.gear<0){if(this.gas>.1&&v>-.6)B.go(1);[G,R]=[this.br*.6,this.gas]}}
