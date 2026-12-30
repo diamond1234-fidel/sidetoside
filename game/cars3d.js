@@ -1,5 +1,5 @@
 // The cars you see. The track car comes from its own 3D design; the others are drawn from a few lines each.
-import{T,phone,col,mat}from'./kit.js';import{clamp}from'../physics/math.js';
+import{T,phone,col,mat}from'./kit.js';import{clamp}from'../physics/math.js';import{Cage}from'../physics/deform.js';
 const bin=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
 const CAR=window.CAR,cache={};
 const partGeo=p=>{if(cache[p.p.length+p.g+p.c+p.k])return cache[p.p.length+p.g+p.c+p.k];const P=bin(p.p,Int16Array),v=new Float32Array(P.length);for(let i=0;i<P.length;i++)v[i]=P[i]*CAR.unit;const o=p.g[0]==='d'?CAR.at[p.g]:null;if(o)for(let i=0;i<v.length;i+=3){v[i]+=o[0];v[i+1]+=o[1];v[i+2]+=o[2]}const N=bin(p.n,Int8Array),n=new Float32Array(N.length);for(let i=0;i<N.length;i++)n[i]=N[i]/127;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(v,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(new T.BufferAttribute(bin(p.i,p.w===2?Uint16Array:Uint32Array),1));return cache[p.p.length+p.g+p.c+p.k]=g};
@@ -8,7 +8,12 @@ export const COLORS={red:'#b3101b',blue:'#1550a8',yellow:'#e2a30c',green:'#1c6b4
 const SHAPES={ // [z, height] lines, front to back, for a car centred on 0. Invented bodies
  coupe:{hood:[[2.1,.5],[1.95,.66],[.85,.83]],cowl:.8,roof:[[.02,1.23],[-.62,1.22]],tail:-1.62,deck:[[-1.62,.9],[-2.0,.88],[-2.1,.7]],belt:.8,w:.87,r:.56},
  saloon:{hood:[[2.47,.56],[2.32,.78],[1.12,.98]],cowl:1.08,roof:[[.28,1.42],[-.75,1.42]],tail:-1.62,deck:[[-1.62,1.06],[-2.35,1.02],[-2.47,.8]],belt:.95,w:.94,r:.64},
- hatch:{hood:[[2.1,.54],[1.98,.76],[1.08,.94]],cowl:1.05,roof:[[.3,1.42],[-1.35,1.38]],tail:-1.98,deck:[[-1.98,.95],[-2.06,.9],[-2.1,.66]],belt:.92,w:.9,r:.62}};
+ hatch:{hood:[[2.1,.54],[1.98,.76],[1.08,.94]],cowl:1.05,roof:[[.3,1.42],[-1.35,1.38]],tail:-1.98,deck:[[-1.98,.95],[-2.06,.9],[-2.1,.66]],belt:.92,w:.9,r:.62},
+ wedge:{hood:[[2.2,.36],[2.0,.5],[1.25,.72]],cowl:1.2,roof:[[.25,1.13],[-.45,1.13]],tail:-1.75,deck:[[-1.75,.88],[-2.12,.86],[-2.2,.6]],belt:.74,w:.98,r:.56},
+ muscle:{hood:[[2.4,.62],[2.3,.86],[.75,.98]],cowl:.7,roof:[[-.1,1.36],[-.85,1.34]],tail:-1.75,deck:[[-1.75,1.02],[-2.3,.99],[-2.4,.72]],belt:.95,w:.95,r:.6},
+ suv:{hood:[[2.38,.72],[2.28,1.0],[1.3,1.14]],cowl:1.25,roof:[[.5,1.7],[-1.6,1.66]],tail:-2.25,deck:[[-2.25,1.2],[-2.34,1.12],[-2.38,.8]],belt:1.12,w:.98,r:.7},
+ pickup:{hood:[[2.75,.8],[2.68,1.16],[1.55,1.24]],cowl:1.5,roof:[[.75,1.86],[-.35,1.85]],tail:-.75,deck:[[-.75,1.24],[-2.7,1.22],[-2.75,.85]],belt:1.2,w:1.0,r:.74},
+ mini:{hood:[[1.72,.55],[1.62,.8],[1.0,.95]],cowl:.98,roof:[[.35,1.44],[-1.05,1.42]],tail:-1.6,deck:[[-1.6,.98],[-1.68,.92],[-1.72,.66]],belt:.93,w:.82,r:.62}};
 function body(kind,spec){const S=SHAPES[kind],lin=(p,z)=>{for(let i=1;i<p.length;i++)if(z>=p[i][0]){const[a,b]=p[i-1],[c,d]=p[i];return b+(d-b)*(a-z)/(a-c)}return p[p.length-1][1]};
  const top=[...S.hood,...S.roof,...S.deck],z0=top[0][0],z1=top[top.length-1][0],zw=[spec.wb/2,-spec.wb/2],Ra=spec.R[0]+.075,y0=.2,st=[],n=Math.round((z0-z1)/.055);for(let i=0;i<=n;i++)st.push(z0+(z1-z0)*i/n);
  const wid=z=>{const t=z>0?z/z0:z/z1;return S.w*(1-.2*Math.pow(t,6)-.03*(1-t))},bot=z=>{let y=y0;for(let k=0;k<2;k++){const d=Math.abs(z-zw[k]);if(d<Ra)y=Math.max(y,spec.R[k]+Math.sqrt(Ra*Ra-d*d))}return y},rows=[0,.12,.3,.52,.76,1],out={paint:[],glass:[],dark:[]};
@@ -38,5 +43,15 @@ export class CarView{
  ghost(on){for(const m of[...this.mats]){if(m===this.glass)continue;m.transparent=on;m.opacity=on?.22:1;m.depthWrite=!on;m.needsUpdate=true}}
  cockpit(on){this.glass.opacity=on?.08:this.spec.model==='track'?.34:.62}
  remove(){this.scene.remove(this.group);for(const q of this.soft)q.geometry.dispose();for(const m of this.mats)m.dispose()}
+}
+// A light copy of a car for a full field: a few shared shapes, no dents
+const lite={};
+function shapes(spec){const key=[spec.model,...spec.W,...spec.R].join();if(lite[key])return lite[key];const tmp=new T.Scene(),v=new CarView(tmp,'',spec,'red',new Cage({...spec.size,rigid:1})),grab=(root,test,step)=>{const P=[],C=[],I=[],map=new Map(),p=new T.Vector3();root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert();root.traverse(m=>{if(!m.isMesh||!test(m))return;const M=inv.clone().multiply(m.matrixWorld),a=m.geometry.attributes.position,ix=m.geometry.index,c=m.material.color,ids=[];for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(M);const k=step?`${Math.round(p.x/step)},${Math.round(p.y/step)},${Math.round(p.z/step)},${c.getHex()}`:P.length;let j=map.get(k);if(j===undefined){j=P.length/3;map.set(k,j);P.push(p.x,p.y,p.z);C.push(c.r,c.g,c.b)}ids.push(j)}const n=ix?ix.count:a.count,at=i=>ids[ix?ix.getX(i):i];for(let i=0;i<n;i+=3){const x=at(i),y=at(i+1),z=at(i+2);if(x!==y&&y!==z&&x!==z)I.push(x,y,z)}});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();return g};
+ const wheels=new Set();for(const w of v.wheels)w.g.traverse(m=>wheels.add(m));const s=spec.model==='track'?.055:.03,o={paint:grab(v.group,m=>!wheels.has(m)&&m.material===v.paint,s),rest:grab(v.group,m=>!wheels.has(m)&&m.material!==v.paint&&m.material!==v.glass&&m.material!==v.lining,s),glass:grab(v.group,m=>!wheels.has(m)&&m.material===v.glass,s),wheel:v.wheels.map(w=>{w.g.position.set(0,0,0);w.g.rotation.set(0,0,0);return grab(w.g,()=>true,.045)})};v.remove();return lite[key]=o}
+const liteMats=()=>lite.m||(lite.m={rest:new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.2,side:T.DoubleSide}),glass:new T.MeshStandardMaterial({color:col('#2c4048'),roughness:.08,metalness:.4,envMapIntensity:1.3,side:T.DoubleSide})});
+export class LiteView{
+ constructor(scene,spec,color){this.scene=scene;const s=shapes(spec),m=liteMats(),g=this.group=new T.Group();this.paint=new T.MeshStandardMaterial({color:col(COLORS[color]||COLORS.red),metalness:.25,roughness:.35,side:T.DoubleSide});const add=(q,mt,to=g)=>{const o=new T.Mesh(q,mt);o.castShadow=true;to.add(o);return o};add(s.paint,this.paint);add(s.rest,m.rest);add(s.glass,m.glass);this.wheels=s.wheel.map(q=>{const a=new T.Group();a.rotation.order='YZX';const r=add(q,m.rest,a);g.add(a);return{g:a,r}});this.tail={};scene.add(g)}
+ set(o,cg){CarView.prototype.set.call(this,o,cg)}dent(){}
+ remove(){this.scene.remove(this.group);this.paint.dispose()}
 }
 export const poseOf=c=>({p:c.pos,q:c.q,w:c.corners.map((k,i)=>{const w=c.wheels?.[i],g=k.geometry();return[k.x+k.bend.dx,k.y0+k.q,k.z+k.bend.dz,w?w.toe:0,k.side*(k.camber0+g.camber)+k.bend.camber,c.spin[i]]}),brake:c.input.brake});

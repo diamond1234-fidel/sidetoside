@@ -1,6 +1,6 @@
 # Side by Side
 
-A driving simulator and two-player racing game. It is plain files: no build step, no server and no database.
+A driving simulator and racing game for up to 20 players. It is plain files: no build step, no server and no database.
 
 ## Put it on Vercel
 
@@ -15,27 +15,30 @@ You can also put this folder in a GitHub repository and import that at vercel.co
 
 Open the link on both phones. If someone can't open it without signing in, turn off Deployment Protection in the project's settings on Vercel.
 
-## Race a friend
+## Race friends
 
-1. Put both phones on the same Wi-Fi. It isn't required, but it's the fastest and most reliable.
-2. One of you taps **Make a room**, then **Send the race link**. The other opens the link, or types the code and taps **Join**.
-3. Whoever made the room picks the track, length or laps. The friend taps **I'm ready**, then the host taps **Start race**.
+1. One person taps **Make a room**. That phone is the host. Use the fastest phone, on Wi-Fi, and keep the game open on it: if the host leaves, the room closes.
+2. The host taps **Send the race link**, or the others type the code and tap **Join**. Up to 20 people can race.
+3. The host picks the track, the length or laps, and how cars are chosen: everyone chooses, random cars, or one random car for all.
+4. The host taps **Start race**. Nobody has to press Ready, it only shows who is.
 
-Both cars are locked until green, so nobody can jump the start. Hold Gas and you go the moment it turns green.
+**Restart** is at the top of the screen. Alone, it restarts at once. For the host it restarts everyone, after a second tap. For everyone else it asks the host.
 
-**Fair race** is on by default. Both cars get their standard setup, fresh tyres and the host's driving help, whatever each phone was set to. Each player keeps their own gearbox choice. For the same speed, also pick the same car. The host can turn it off.
+Going before green is allowed, but it costs you: your head start is added back to your time, plus 1 second.
 
-Keep the game open on both phones. Switching apps or locking the phone can drop the connection.
+**Fair race** is on by default. Every car gets its standard setup, fresh tyres and the host's driving help. Each player keeps their own gearbox choice. The host can turn it off.
 
-## Watching and the scoreboard
+The drag strip gets wider as more people join, up to 20 lanes. The circuit starts three to a row in random order.
 
-- Tap **Send a link to watch**, or have the other person type the code and tap **Watch that room instead**. Up to seven people can watch while two race.
-- Watchers see both cars live and can change camera and who they follow. They can join in the middle of a race. The host must keep the game open on screen while someone joins.
-- The scoreboard counts wins by name and keeps the last 12 races. It is stored on the host's phone, so let the same person make the room each time. Leaving a race before the finish counts as a loss.
+## Timing details, watching and the scoreboard
+
+- **Timing details** on the result card shows who reached 60 ft, 1/8 mile, 1/4 mile, 1/2 mile, 1 km, 1 mile, 3 km and so on first, with each car's time, speed and gap, and its times to 100, 200, 300, 400 and 500 km/h.
+- Tap **Send a link to watch**, or have the other person type the code and tap **Watch that room instead**. Watchers can join in the middle of a race and see the places, scores and timing details.
+- The scoreboard counts wins by name and keeps the last 12 races. It is stored on the host's phone, so let the same person make the room each time. Not finishing counts as last.
 
 ## Real car specs
 
-Under **Car**, tap **Choose from 55 real cars**. You get that car's power, weight, driven wheels, 0-100 km/h time and top speed, on one of this game's own bodies.
+Under **Car**, tap **Choose from 106 real cars**. You get that car's power, weight, driven wheels, 0-100 km/h time and top speed, on one of this game's own bodies.
 
 - "Limited" means the maker limits the top speed. "Claimed" means nobody has proven it, such as the Jesko Absolut's 531 km/h.
 - Power, torque, weight, 0-100 and top speed are published figures, rounded, with some gaps filled by estimates. The menu says so for those cars.
@@ -46,7 +49,13 @@ The figures are in `physics/realcars.js`, one line per car, if you want to chang
 
 ## How the phones connect
 
-Race data goes straight from phone to phone (WebRTC). PeerJS's free public service introduces them, using the room code, and Google's public STUN server helps them find a path. Both phones need internet for that step, even on the same Wi-Fi. Some mobile networks and guest Wi-Fi block direct connections. The game then tries PeerJS's free public relays, which aren't guaranteed to be up. If it still fails, share a home Wi-Fi or hotspot, or put your own TURN relay in `config.js`.
+Race data goes straight to the host's phone and back (WebRTC). PeerJS's free public service introduces the devices, using the room code. Everyone needs internet for that step, even on the same Wi-Fi.
+
+If a direct connection doesn't open within a few seconds, the game also tries a backup route through two free public message services (EMQX and HiveMQ). It is a little slower. Anyone who listens on those services could see the names, cars and positions sent that way. No other data is sent. You can remove them from `config.js`.
+
+None of these free services promise to be up. Work and school networks may block all of them.
+
+A full room of 20 needs roughly 3 to 4 megabits a second of upload from the host.
 
 ## Full screen on iPhone
 
@@ -55,7 +64,7 @@ Safari has no full-screen button for games. Tap Share, then **Add to Home Screen
 ## The code
 
 - `physics/` has one file per system: tyre, suspension, steering, engine, transmission, differential, brakes, aids, aero, surface, deform (crashes), drift (measurement only), vehicle, presets (the original cars), realcars and realcal (real cars' figures) and tests.
-- `game/` has the tracks, drawing, sound, controls, network, race timing, scoreboard, spectating and menus.
+- `game/` has the tracks, drawing, sound, controls, network (`net.js`, and `line.js` for the backup route), race timing, scoreboard, spectating and menus.
 - `vendor/` has three.js and PeerJS, both under the MIT licence.
 
 ## Try it on a computer first
