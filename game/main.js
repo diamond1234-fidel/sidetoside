@@ -199,7 +199,7 @@ function hostStart(){if(net.live&&net.state!=='linked')return;if(opt.track==='gr
 function field(t){const L=[];for(const p of peers.values()){if(p.bot){if(running?.ids.includes(p.id))L.push(p);p.rv=null;continue}p.rv=p.rem?.at(t)||null;if(running&&!running.ids.includes(p.id))continue;if(p.rv)p.prog=p.rem.progress(track,p.rv,p.lap||0);L.push(p)}runBots(t,L);return L}
 // Places and gaps. The host works them out for everyone, so every screen says the same
 let ord=null,ordT=0;function standings(L){ord=L.flatMap(p=>[p.id,Math.round((p.prog||0)*10)/10]);net.all({k:'ord',l:ord})}
-function placed(L){if(!ord||net?.gap)return L.sort(order);const at=new Map();for(let i=0;i<ord.length;i+=2)at.set(ord[i],[i/2,ord[i+1]]);for(const p of L){const o=at.get(p.id);p.rank=o?o[0]:99;p.told=o?o[1]:p.prog||0}return L.sort((a,b)=>a.res||b.res?order(a,b):a.rank-b.rank)}
+function placed(L){if(!ord||net?.gap){for(const p of L)p.told=p.prog||0;return L.sort(order)}const at=new Map();for(let i=0;i<ord.length;i+=2)at.set(ord[i],[i/2,ord[i+1]]);for(const p of L){const o=at.get(p.id);p.rank=o?o[0]:99;p.told=o?o[1]:p.prog||0}return L.sort((a,b)=>a.res||b.res?order(a,b):a.rank-b.rank)}
 const order=(a,b)=>a.res||b.res?Board.rank({r:a.res},{r:b.res}):(b.prog||0)-(a.prog||0);
 // Watching: a screen of its own, with nothing to drive
 function startWatch(){setTimeout(()=>mode==='watch'&&running&&extras(),0);snd.start();goFull();mode='watch';paused=false;inp.live=false;$('menu').hidden=$('result').hidden=$('pause').hidden=$('panel').hidden=true;document.body.classList.add('watching');$('watchbar').hidden=false;$('wscore').hidden=true;view.group.visible=false;loadTrack();watch.cam=null;drawBoard();keepAwake()}
