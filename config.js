@@ -1,4 +1,5 @@
-// How the two phones find each other. The default is PeerJS's free public service and a public STUN server.
+// How the phones find each other. The default is PeerJS's free public service, a public STUN server, and PeerJS's
+// free public relays for people on mobile data or strict Wi-Fi. The relays come with no promise that they are up.
 // If a race over mobile data won't connect, add a TURN relay from any provider to iceServers:
 //   {urls:'turn:your-relay:3478', username:'…', credential:'…'}
-export const PEER={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]}};
+export const PEER={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]}};

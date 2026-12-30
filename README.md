@@ -21,7 +21,7 @@ Open the link on both phones. If someone can't open it without signing in, turn 
 2. One of you taps **Make a room**, then **Send the race link**. The other opens the link, or types the code and taps **Join**.
 3. Whoever made the room picks the track, length or laps. The friend taps **I'm ready**, then the host taps **Start race**.
 
-On the drag strip, hold Brake and Gas together, then let go of Brake on green.
+Both cars are locked until green, so nobody can jump the start. Hold Gas and you go the moment it turns green.
 
 **Fair race** is on by default. Both cars get their standard setup, fresh tyres and the host's driving help, whatever each phone was set to. Each player keeps their own gearbox choice. For the same speed, also pick the same car. The host can turn it off.
 
@@ -30,7 +30,7 @@ Keep the game open on both phones. Switching apps or locking the phone can drop 
 ## Watching and the scoreboard
 
 - Tap **Send a link to watch**, or have the other person type the code and tap **Watch that room instead**. Up to seven people can watch while two race.
-- Watchers see both cars live and can change camera and who they follow. They can join in the middle of a race.
+- Watchers see both cars live and can change camera and who they follow. They can join in the middle of a race. The host must keep the game open on screen while someone joins.
 - The scoreboard counts wins by name and keeps the last 12 races. It is stored on the host's phone, so let the same person make the room each time. Leaving a race before the finish counts as a loss.
 
 ## Real car specs
@@ -46,7 +46,7 @@ The figures are in `physics/realcars.js`, one line per car, if you want to chang
 
 ## How the phones connect
 
-Race data goes straight from phone to phone (WebRTC). PeerJS's free public service introduces them, using the room code, and Google's public STUN server helps them find a path. Both phones need internet for that step, even on the same Wi-Fi. Some mobile networks and guest Wi-Fi block direct connections. If that happens, share a home Wi-Fi or hotspot, or add a TURN relay in `config.js`.
+Race data goes straight from phone to phone (WebRTC). PeerJS's free public service introduces them, using the room code, and Google's public STUN server helps them find a path. Both phones need internet for that step, even on the same Wi-Fi. Some mobile networks and guest Wi-Fi block direct connections. The game then tries PeerJS's free public relays, which aren't guaranteed to be up. If it still fails, share a home Wi-Fi or hotspot, or put your own TURN relay in `config.js`.
 
 ## Full screen on iPhone
 

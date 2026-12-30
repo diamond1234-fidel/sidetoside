@@ -9,18 +9,25 @@ export class Net{
  static ok(){return !/claude/.test(location.hostname)&&!!(window.Peer&&window.RTCPeerConnection)}
  now(){return performance.now()+this.offset} // the host's clock, in ms
  get watchers(){return this.links.filter(l=>l!==this.seat&&l.in).length}
- host(){this.isHost=true;this.role='host';const go=n=>{const u=new Uint32Array(5);crypto.getRandomValues(u);this.code=[...u].map(x=>ABC[x%ABC.length]).join('');this.open(PRE+this.code,p=>{this.set('waiting');p.on('connection',c=>this.link(c))},e=>{if(e.type==='unavailable-id'&&n<4){this.peer.destroy();go(n+1);return true}})};go(0)}
- join(code,role='race'){this.isHost=false;this.code=cleanCode(code);this.open(undefined,p=>{this.set('joining');this.link(p.connect(PRE+this.code,{reliable:false,serialization:'json',metadata:{role}}));this.timer=setTimeout(()=>{if(this.state==='joining')this.fail("Couldn't reach the other phone. Put both phones on the same Wi-Fi and try again.")},15000)})}
- open(id,ready,err){this.set('starting');let p;try{p=this.peer=new window.Peer(id,PEER)}catch(e){this.fail("This browser can't connect to another device.");return}let was=false;p.on('open',()=>{if(was)return;was=true;ready(p)});p.on('error',e=>{if(err&&err(e))return;if(this.state==='linked'||this.isHost&&was)return;this.fail({'peer-unavailable':'No room with that code. Check the code, and that your friend still has the room open.','network':"Can't reach the matching service. Check your internet connection.",'server-error':"Can't reach the matching service. Check your internet connection.",'socket-error':"Can't reach the matching service. Check your internet connection."}[e.type]||'The connection failed. Try again.')});p.on('disconnected',()=>{if(!p.destroyed&&this.state!=='off')setTimeout(()=>{try{!p.destroyed&&p.disconnected&&p.reconnect()}catch(e){}},1500)})}
+ host(){this.isHost=true;this.role='host';const go=n=>{const u=new Uint32Array(5);crypto.getRandomValues(u);this.code=[...u].map(x=>ABC[x%ABC.length]).join('');this.open(PRE+this.code,p=>{this.set('waiting');p.on('connection',c=>this.link(c))},e=>{if(e.type==='unavailable-id'&&this.state==='starting'&&n<4){this.peer.destroy();go(n+1);return true}})};go(0)}
+ join(code,role='race'){this.isHost=false;this.code=cleanCode(code);this.open(undefined,p=>{this.set('joining');this.n=0;
+  // A phone that was asleep or in another app can take a few seconds to answer, so keep asking
+  const ask=()=>{if(this.state!=='joining'||this.peer!==p)return;clearTimeout(this.timer);const old=this.links;this.links=[];for(const l of old)try{l.c.close()}catch(e){}if(this.n++>=5){this.fail(this.nobody?'No room with that code. Check the code, and that your friend still has the room open.':"Couldn't reach the host's phone. Ask them to keep the game open on screen, then try again. If it still fails, get on the same Wi-Fi.");return}
+   if(p.disconnected&&!p.destroyed)try{p.reconnect()}catch(e){}
+   try{this.link(p.connect(PRE+this.code,{reliable:false,serialization:'json',metadata:{role}}))}catch(e){}this.timer=setTimeout(ask,this.n>2?9000:6000)};this.ask=ask;ask()},e=>{if(e.type==='peer-unavailable'&&this.state==='joining'){this.nobody=true;clearTimeout(this.timer);this.timer=setTimeout(this.ask,1500);return true}return this.state==='joining'&&/network|server-error|socket/.test(e.type)})}
+ open(id,ready,err){this.set('starting');let p;try{p=this.peer=new window.Peer(id,PEER)}catch(e){this.fail("This browser can't connect to another device.");return}let was=false;p.on('open',()=>{this.up=true;this.fresh=performance.now();if(was)return;was=true;ready(p)});p.on('error',e=>{if(err&&err(e))return;if(this.state==='linked'||this.isHost&&was)return;this.fail({'peer-unavailable':'No room with that code. Check the code, and that your friend still has the room open.','network':"Can't reach the matching service. Check your internet connection.",'server-error':"Can't reach the matching service. Check your internet connection.",'socket-error':"Can't reach the matching service. Check your internet connection."}[e.type]||'The connection failed. Try again.')});p.on('disconnected',()=>{const quick=this.now1;this.now1=false;if(!p.destroyed&&this.state!=='off')setTimeout(()=>{try{!p.destroyed&&p.disconnected&&p.reconnect()}catch(e){}},quick?0:1500)})}
  link(c){const l={c,in:false,got:-1,last:performance.now()};this.links.push(l);const gone=()=>this.gone(l);
   c.on('open',()=>{l.last=performance.now();if(this.isHost){if(this.links.length>MAX){c.send({k:'full'});setTimeout(()=>{try{c.close()}catch(e){}},500);return}
     l.in=true;const race=c.metadata?.role!=='watch'&&!this.seat;if(race)this.seat=l;this.to(l,{k:'role',role:race?'race':'watch',asked:c.metadata?.role!=='watch'});if(race){this.set('linked');this.on.open?.()}else this.on.watcher?.(l)}
    for(let i=0;i<6;i++)setTimeout(()=>this.ping(l),i*150)});
   c.on('data',d=>this.take(l,d));c.on('close',gone);c.on('error',gone);
-  if(!this.beat)this.beat=setInterval(()=>{const t=performance.now();for(const x of[...this.links]){if(x.in)this.ping(x);if(t-x.last>(x.in?6000:20000))this.gone(x)}},1000)}
+  if(!this.beat)this.tend()}
+ tend(){this.beat=setInterval(()=>{const t=performance.now();if(this.isHost&&t-(this.fresh||t)>40000)this.renew();for(const x of[...this.links]){if(x.in)this.ping(x);if(t-x.last>(x.in?6000:20000))this.gone(x)}},1000)}
  gone(l){if(!this.links.includes(l))return;this.links=this.links.filter(x=>x!==l);try{l.c.close()}catch(e){}
   if(this.isHost){if(this.seat===l){this.seat=null;this.on.lost?.();this.set('waiting')}else if(l.in)this.on.unwatch?.(l)}
-  else if(this.state==='linked'){this.on.lost?.();this.stop();this.set('off')}else if(this.state==='joining')this.fail('The connection failed. Try again.')}
+  else if(this.state==='linked'){this.on.lost?.();this.stop();this.set('off')}else if(this.state==='joining'&&this.ask){clearTimeout(this.timer);this.timer=setTimeout(this.ask,1200)}}
+ // The line to the matching service can die silently while a phone sleeps or shows another app. Open it again, so others can still get in
+ renew(){const p=this.peer;if(!p||p.destroyed||!this.isHost||!this.up)return;this.fresh=performance.now();try{if(!p.disconnected){this.now1=true;p.disconnect()}else p.reconnect()}catch(e){}}
  ping(l){this.to(l,{k:'ping',t:performance.now()})}
  take(l,d){if(!d||typeof d!=='object')return;l.last=performance.now();const main=!this.isHost||l===this.seat;
   if(d.k==='ping'){if(Number.isFinite(d.t))this.to(l,{k:'pong',t:d.t,h:performance.now()})}
@@ -34,7 +41,7 @@ export class Net{
  send(o){this.to(this.seat,o)} // to the other racer, or from a guest to the host
  cast(o,light){if(!this.isHost)return;for(const l of this.links)if(l.in&&l!==this.seat&&!(light&&(l.c.dataChannel?.bufferedAmount||0)>20000))this.to(l,o)} // to everyone watching
  sendState(a){const l=this.seat;if(l?.c.open&&(l.c.dataChannel?.bufferedAmount||0)<=20000)this.to(l,{k:'s',n:++this.seq,d:a});this.cast({k:'w',i:0,d:a},true)}
- set(s,m){this.state=s;this.on.status?.(s,m)}
+ set(s,m){this.state=s;if(s==='waiting'&&this.isHost&&!this.beat)this.tend();this.on.status?.(s,m)}
  stop(){clearTimeout(this.timer);clearInterval(this.beat);this.beat=null;const p=this.peer;this.peer=null;this.links=[];this.seat=null;setTimeout(()=>p?.destroy(),200)}
  fail(m){this.stop();this.set('failed',m)}
  leave(){this.state='off';for(const l of this.links)this.to(l,{k:'bye'});this.stop();this.offset=0}
