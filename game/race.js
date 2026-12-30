@@ -3,7 +3,7 @@ import{G}from'../physics/math.js';
 export const fmt=t=>t==null||!isFinite(t)?'–':t>=60?`${t/60|0}:${(t%60).toFixed(2).padStart(5,'0')}`:t.toFixed(3);
 export const metres=m=>m>=1000&&m%1000===0?m/1000+' km':m+' m';
 // Points along the strip, and speeds, that every car is timed to
-export const MARKS=[[18.3,'60 ft'],[201,'⅛ mile'],[402,'¼ mile'],[804,'½ mile'],[1000,'1 km'],[1609,'1 mile'],[3000,'3 km'],[5000,'5 km'],[7500,'7.5 km']],SPEEDS=[100,200,300,400,500];
+export const MARKS=[[18.3,'60 ft'],[201,'⅛ mile'],[402,'¼ mile'],[804,'½ mile'],[1000,'1 km'],[1609,'1 mile'],[3000,'3 km'],[5000,'5 km'],[7500,'7.5 km'],[10000,'10 km'],[20000,'20 km'],[30000,'30 km'],[40000,'40 km'],[50000,'50 km'],[60000,'60 km'],[70000,'70 km'],[80000,'80 km'],[90000,'90 km']],SPEEDS=[100,200,300,400,500];
 export const JUMP=1; // s added for a false start, on top of giving back the head start
 export class Race{
  constructor(track,laps){this.track=track;this.laps=laps||3;this.phase='free';this.at=0;this.reset()}

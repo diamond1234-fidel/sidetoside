@@ -7,7 +7,7 @@ export const LEVELS={mixed:'Mixed',easy:'Easy',medium:'Medium',hard:'Hard',boss:
 export const NAMES=['Ace','Blaze','Cruz','Dash','Echo','Flint','Gecko','Hawk','Indy','Jett','Kilo','Lux','Mango','Nova','Onyx','Pepper','Quill','Rocket','Sable'];
 // z: how good a driver is, 0 to 1. aim: how much of the grip it plans to use, err: how badly it misjudges a corner
 const range=(a,b,z)=>a+(b-a)*z,skill=(z,boss)=>boss?{aim:1,err:.008,brk:20,go:1,use:.92,rt:.13}:{aim:range(.62,.96,z),err:.2*(1-z)**1.2+.012,brk:range(8,17,z),go:range(.66,.98,z),use:range(.35,.9,z),rt:range(.95,.22,z)};
-const GRIP={arcade:{bend:38,city:62,circuit:43,drag:40},real:{bend:11,city:11.5,circuit:11.5,drag:11}},SEG=24;
+const GRIP={arcade:{bend:38,ten:38,city:62,circuit:43,drag:40},real:{bend:11,ten:11,city:11.5,circuit:11.5,drag:11}},SEG=24;
 // What a Boss knows about a track before its first race there. It starts careful and finds the limit
 export const blank=()=>({m:Array(SEG).fill(.94),n:0}),readMemory=x=>x&&Array.isArray(x.m)&&x.m.length===SEG&&x.m.every(v=>v>.5&&v<1.2)?{m:x.m.slice(),n:Math.max(0,x.n|0)}:blank();
 const perf=(car,real)=>{const q=Object.hasOwn(REAL,real||'')?REAL[real]:null;if(q)return{t:q.t100,v:q.top/3.6};const s=specOf(car,''),hp=Math.max(...s.engine.curve.map(([r,t])=>t*r*Math.PI/30))/745.7;return{t:s.mass/hp*.55+1,v:41*Math.cbrt(hp)/3.6}};
@@ -17,7 +17,7 @@ const lines=new WeakMap();
 // The path they follow: how far from the middle, and how sharp it is, every few metres
 function line(t){let o=lines.get(t);if(o)return o;if(t.kind==='circuit'){const N=t.N,lim=t.half-3.2,off=new Float64Array(N),P=i=>{const j=(i%N+N)%N;return[t.pts[j][0]+t.nor[j][0]*off[j],t.pts[j][1]+t.nor[j][1]*off[j]]};for(const G of[24,10])for(let k=0;k<260;k++)for(let i=0;i<N;i++){const a=P(i-G),b=P(i+G),c=P(i),n=t.nor[i];off[i]=clamp(off[i]+(((a[0]+b[0])/2-c[0])*n[0]+((a[1]+b[1])/2-c[1])*n[1])*.5,-lim,lim)}
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),k=[...Array(N)].map((_,i)=>{const a=P(i-10),p=P(i),b=P(i+10);return Math.abs(wrap(Math.atan2(b[0]-p[0],b[1]-p[1])-Math.atan2(p[0]-a[0],p[1]-a[1])))/(Math.hypot(b[0]-a[0],b[1]-a[1])/2)});o={n:N,ds:t.step,off,k:k.map((_,i)=>{let m=0;for(let q=-4;q<=4;q++)m=Math.max(m,k[(i+q+N)%N]);return m}),loop:true}}
- else{const ds=5,n=Math.ceil((t.end+90)/ds)+1,off=new Float64Array(n),k=new Array(n).fill(0);if(t.R){const mid=t.A+t.arc/2;for(let i=0;i<n;i++){const s=i*ds,e=Math.abs(s-mid)-t.arc/2-10,w=Math.max(0,1-Math.abs(s-mid)/(t.arc/2+10));off[i]=(t.half-3)*.75*Math.cos(Math.PI*w)*Math.max(0,1-Math.max(0,e)/400);if(s>t.A-15&&s<t.A+t.arc+15)k[i]=1/(t.R*1.3)}}o={n,ds,off,k,loop:false}}
+ else{const ds=t.bends?10:5,n=Math.ceil((t.end+90)/ds)+1,off=new Float64Array(n),k=new Array(n).fill(0);if(t.bends)for(const b of t.bends){const mid=b.s+b.len/2;for(let i=Math.max(0,Math.floor((b.s-420)/ds));i<Math.min(n,(b.s+b.len+420)/ds);i++){const s=i*ds,e=Math.abs(s-mid)-b.len/2-10,w=Math.max(0,1-Math.abs(s-mid)/(b.len/2+10));off[i]+=-b.d*(t.half-3)*.75*Math.cos(Math.PI*w)*Math.max(0,1-Math.max(0,e)/400);if(s>b.s-15&&s<b.s+b.len+15)k[i]=1/(b.R*1.3)}}else if(t.R){const mid=t.A+t.arc/2;for(let i=0;i<n;i++){const s=i*ds,e=Math.abs(s-mid)-t.arc/2-10,w=Math.max(0,1-Math.abs(s-mid)/(t.arc/2+10));off[i]=(t.half-3)*.75*Math.cos(Math.PI*w)*Math.max(0,1-Math.max(0,e)/400);if(s>t.A-15&&s<t.A+t.arc+15)k[i]=1/(t.R*1.3)}}o={n,ds,off,k,loop:false}}
  lines.set(t,o);return o}
 // How the push fades with speed, as measured from the players' own cars: a hard launch, then steady, then thinning out
 const pull=v=>v<28?1:v<34?1-(v-28)/6*.46:.54*Math.min(1,72/v),H=1/20;
@@ -40,7 +40,7 @@ export class BotField{
   for(const b of Z){if(T<b.rt)continue;const k=b.k,sg=this.seg(b.s+b.v*1.5);if(sg!==b.sg){b.sg=sg;b.wild=!this.boss&&this.rnd()<.13*(1-b.z)**1.4?1.32:1}const lim=this.at(b.lim,b.s+b.v*.05)*b.wild,ahead=Math.min(this.at(b.lim,b.s+b.v),this.at(b.lim,b.s+b.v*2));let vt=Math.min(b.top,lim),want=t.id==='drag'?b.home:this.at(L.off,b.s+b.v*.5)*k.use/.9+b.lane*(this.boss?.3:1)+Math.sin(T*.35+b.wob)*(1-b.z)*1.5;want=b.home+(want-b.home)*clamp((b.s-b.s0-40)/160,0,1);
    // Where am I in the race, and who is near?
    const i=all.indexOf(b),front=all[i-1],back=all[i+1];b.place=i+1;const chase=front&&front.s-b.s<160,hunted=back&&b.s-back.s<60;
-   if(b.r){if(drag){const left=t.end-40-b.s;vt=Math.min(vt,left<5?0:Math.sqrt(16*Math.max(0,left)),Math.max(0,b.v-8*H))}else{vt=Math.min(vt,28);want=half-1}}
+   if(b.r){if(drag){const left=t.end-40-b.s;vt=Math.min(vt,left<5?0:Math.sqrt(16*Math.max(0,left)),Math.max(0,b.v-8*H))}else{vt=Math.min(vt,Math.max(0,b.v-7*H));want=(b.id%2?1:-1)*(half-.6)}}
    let boxed=false;for(const o of all){if(o===b)continue;const d=drag?o.s-b.s:((o.s-b.s+t.len/2)%t.len+t.len)%t.len-t.len/2,x=o.off-b.off,see=6+b.v*range(.15,.55,b.z);if(d>-5&&d<see&&Math.abs(x)<2.7){const side=x>0||x===0&&(o.id??0)>b.id?-1:1;want=o.off+side*3.2;if(Math.abs(want)>half)want=o.off-side*3.2;if(d>0&&d<6.5+b.v*.04&&Math.abs(x)<2){vt=Math.min(vt,Math.max(0,o.v-1));boxed=true}}}
    // Nitro: a good driver spends it leaving a corner, to pass, to hold a place or on the last stretch. A poor one just presses it
    const left=len-(b.s-(drag?b.s0:0)),clear=ahead>b.v+6&&!boxed,smart=clear&&b.tank>.12&&(b.v<b.top*.86||chase||hunted&&b.tank>.4||left<b.v*b.tank/.3||b.tank>.9),dull=b.tank>.3&&(Math.sin(T*.9+b.wob)>.75);b.nos=this.arcade&&t.id!=='drag'&&!b.r&&b.v>45&&b.v<vt-1&&(b.nos?b.tank>.02&&clear:(b.z>.45||this.boss)?smart:dull)?1:0;b.tank=clamp(b.tank+H*(b.nos?-.3:.03*(i>0&&all[0].s-b.s>80?2.6:1)+(b.slide?.13:0)),0,1);if(b.nos)vt=Math.min(b.top*1.07,lim);
@@ -51,7 +51,7 @@ export class BotField{
   // Two cars can't be in the same place
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){const a=Z[i],b=Z[j];if(Math.abs(a.s-b.s)<4.4&&Math.abs(a.off-b.off)<1.95){const d=(1.95-Math.abs(a.off-b.off))*.3*(a.off>b.off||a.off===b.off&&a.id>b.id?1:-1);a.off+=d;b.off-=d}}}
  // Which way the road turns: 1 left, -1 right
- turn(s){const t=this.track;if(t.kind==='circuit')return t.bend[((Math.round(s/t.step))%t.N+t.N)%t.N];return t.R?-1:0}
+ turn(s){const t=this.track;if(t.kind==='circuit')return t.bend[((Math.round(s/t.step))%t.N+t.N)%t.N];if(t.bends)return t.curve(s);return t.R?-1:0}
  // The host's word on where they are, sent as [id, metres, offset, speed, nitro left, ...] for the moment T
  tell(){return this.bots.flatMap(b=>[b.id,+b.s.toFixed(1),+b.off.toFixed(1),+b.v.toFixed(1),+b.tank.toFixed(2)])}
  hear(T,l){for(let i=0;i+4<l.length;i+=5){const b=this.bots.find(x=>x.id===l[i]);if(!b)continue;const s=l[i+1]+l[i+3]*(this.T-T),e=s-b.s,o=l[i+2]-b.off;b.tank=l[i+4];if(Math.abs(e)>60){b.s=s;b.off=l[i+2];b.v=l[i+3];b.fix=b.fixo=0}else{b.fix=e;b.fixo=o;b.v+=(l[i+3]-b.v)*.35}}}
@@ -65,7 +65,7 @@ export class BotField{
   else if(b.s>=(b.lap+1)*t.len){const T=when((b.lap+1)*t.len,s0,b.s),l=T-b.lapT;b.lap++;b.lapT=T;b.best=Math.min(b.best??1e9,l);this.on.split?.(b.id,'l'+b.lap,{t:l,g:T,v:b.v*3.6});this.on.lap?.(b.id,b.lap);if(b.lap>=this.laps)b.r={total:T,et:T,rt:null,speed:b.mx*3.6,t100:b.t100,best:b.best,pen:0}}
   if(b.r)this.on.done?.(b.id,b.r)}
  // Bring everyone to this moment, in seconds since green
- run(T,people){let n=0;while(this.T<T&&n++<20*1500)this.step(people)}
+ run(T,people){let n=0;while(this.T<T&&n++<20*3600)this.step(people)}
  progress(b){return this.track.kind==='circuit'?b.s:Math.max(0,b.s-b.s0)}
  // The car's state in the same form as another player's
  state(id,T,cg=.45){const b=this.bots.find(x=>x.id===id);if(!b)return null;const f=T<=0?0:clamp((T-(this.T-H))/H,0,1),m=(a,c)=>a+(c-a)*f,s=m(b.p.s,b.s),off=m(b.p.off,b.off),v=m(b.p.v,b.v),vo=m(b.p.vo,b.vo),t=this.track,pt=s=>{if(t.kind==='circuit'){const N=t.N,u=((s/t.step)%N+N)%N,i=Math.floor(u),j=(i+1)%N,g=u-i,A=t.pts[i],B=t.pts[j],n=t.nor[i],w=t.nor[j];let da=t.ang[j]-t.ang[i];da=Math.atan2(Math.sin(da),Math.cos(da));return[A[0]+(B[0]-A[0])*g+(n[0]+(w[0]-n[0])*g)*off,A[1]+(B[1]-A[1])*g+(n[1]+(w[1]-n[1])*g)*off,t.ang[i]+da*g]}return t.point?t.point(s,off):[off,s,0]},p=pt(s),q=pt(s+Math.max(1,v*.1)),y=t.world.shape,h=y(p[0],p[1]),h2=y(p[0]+Math.sin(p[2])*2,p[1]+Math.cos(p[2])*2),turn=Math.atan2(Math.sin(q[2]-p[2]),Math.cos(q[2]-p[2]))/Math.max(1,v*.1)*v,a=p[2]+(v>1?Math.atan2(vo,v):0)+(b.slide?Math.sign(this.turn(s))*.12:0),pitch=-Math.atan2(h2-h,2)+clamp(-b.a*.0025,-.03,.03),roll=clamp(-turn*v*.0012,-.04,.04),[sa,ca,sp,cp,sr,cr]=[Math.sin(a/2),Math.cos(a/2),Math.sin(pitch/2),Math.cos(pitch/2),Math.sin(roll/2),Math.cos(roll/2)];

@@ -41,6 +41,7 @@ The drag strip gets wider as more people join, up to 20 lanes. The other tracks 
 
 - **Nitro** sits on the steering side: above the arrows or the slide pad, or in their place when you tilt.
 - **Arrange controls** (in Options, or behind the pause button) lets you drag each control and change its size. Everything snaps to a grid. Upright and sideways are saved separately, and so is each way of steering.
+- After the finish the car brakes to a stop by itself, and cars that have finished can't be hit. **Keep driving** on the results gives you the car back.
 - After a crash the car mends itself, except on Raw. Every race starts with an undamaged car.
 
 ## Computer drivers
@@ -54,6 +55,7 @@ The host adds them under **Computer drivers** in the Room tab, up to 20 cars in 
 
 ## Tracks
 
+- **Ten-turn road**: 100 km with ten turns, left and right, from 30° to 90°. It also comes in 20 km and 50 km. At full speed 100 km takes about 12 minutes.
 - **Neon Harbour**: a 5 km night city lap with wide, fast corners.
 - **One-turn road**: a straight, one smooth 30, 60 or 90 degree right turn, and another straight. 800 m to 10 km.
 - **Drag strip**, **Copper Bay circuit** and **Test ground**.
