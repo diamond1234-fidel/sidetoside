@@ -2,7 +2,7 @@
 // your car. It sees the road, the other cars, the traffic and the power-ups, and it can be switched on and off at any moment.
 import{clamp,RAD}from'../physics/math.js';import{course}from'./bots.js';import{decide,roadside,moment}from'./brain.js';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-export const TUNE={grip:.88,brk:11,drift:1,gain:2.6,look:.8,k:.1,end:.03,need:.5,calm:3,long:1.2,safe:1.02};
+export const TUNE={grip:.88,brk:13,drift:1,gain:2.6,look:.8,k:.1,end:.03,need:.5,calm:3,long:1.2,safe:1.02};
 export class Autodrive{
  constructor(){this.on=false;this.track=null}
  set(on){this.on=on;this.want=undefined;this.t=0;this.dr=0;this.cap=1e3;this.wait=0;this.free=true}

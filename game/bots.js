@@ -49,7 +49,7 @@ export class BotField{
    if(b.r){if(drag){const left=t.end-40-b.s;vt=Math.min(vt,left<5?0:Math.sqrt(16*Math.max(0,left)),Math.max(0,b.v-8*H))}else{vt=Math.min(vt,Math.max(0,b.v-7*H));want=(b.id%2?1:-1)*(half-.6)}}
    else if(t.id!=='drag'){
     // Think: quick drivers do it ten times a second, slow ones twice
-    if((b.thinkT-=H)<=0){b.thinkT=this.boss?.05:range(.45,.1,b.z)*(.8+this.rnd()*.4);const far=30+b.v*(1.1+2.3*z),cars=[];for(const o of all){if(o===b)continue;const d=drag?o.s-b.s:((o.s-b.s+t.len/2)%t.len+t.len)%t.len-t.len/2;if(d>-50&&d<far)cars.push({d,off:o.off,v:o.v,vo:o.vo||0,racer:!o.r})}
+    if((b.thinkT-=H)<=0){b.thinkT=(this.lazy||1)*(this.boss?.05:range(.45,.1,b.z)*(.8+this.rnd()*.4));const far=30+b.v*(1.1+2.3*z),cars=[];for(const o of all){if(o===b)continue;const d=drag?o.s-b.s:((o.s-b.s+t.len/2)%t.len+t.len)%t.len-t.len/2;if(d>-50&&d<far)cars.push({d,off:o.off,v:o.v,vo:o.vo||0,racer:!o.r})}
      if(this.traffic){const l=this.traffic.near(b.s,8,far,T);for(const o of l)cars.push({d:o.s-b.s,off:o.off,v:o.v,vo:0})}
      // Behind and losing touch: take more risks. In front: protect it
      const N=b.me,push=clamp((b.place-1)/Math.max(1,all.length-1),0,1),room=(z>.4?3:1)-(b.held?.length||0),R=roadside(this.powers1,b.s,b.v,T,room,1.4+2.2*z),sharp=clamp(Math.max(this.at(L.k,b.s+b.v*.4),this.at(L.k,b.s+b.v*1.1))*260,0,1);

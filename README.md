@@ -32,7 +32,8 @@ You can change it in **Settings**, under **How much help do you want?** The firs
 1. One person taps **Make a room** and becomes the host. If the host leaves, someone else takes over and the room stays open.
 2. The host taps **Invite a friend**, or the others type the code and tap **Join**. Up to 20 people can race.
 3. The host picks the track, the length or laps, and how cars are chosen: everyone chooses, random cars, or one random car for all.
-4. The host taps **Start race**. Nobody has to press Ready, it only shows who is.
+4. Everyone taps **I'm ready**. The host can tap **Start race** only when all players are ready. Someone who has lost connection doesn't count.
+5. **Nudge** reminds people. A player's nudge asks the host to start. The host's nudge shows everyone who isn't ready a big **I'm ready** button. The host can also remove a player who never answers.
 
 On a phone, **Restart** is behind the pause button as **Start again**. On a computer it's at the top of the screen. Alone, it restarts at once. For the host it restarts everyone. For everyone else it asks the host.
 
@@ -42,9 +43,16 @@ Going before green is allowed, but it costs you: your head start is added back t
 
 The drag strip gets wider as more people join, up to 20 lanes. The other tracks start in random order. On the lap tracks that is three to a row.
 
+## Chat and voice
+
+- In a room, type under **Chat**, or hold **Hold to talk** and speak. While driving, use the speech bubble and the microphone on the screen (**V** on a keyboard).
+- The first time, the browser asks to use the microphone. Voice is phone-call quality and isn't recorded or kept.
+- Turn it all off with **Chat and voice in rooms** in Settings. It starts off for **A little kid**.
+- It needs the newest `side-by-side-server`.
+
 ## Driving
 
-- **Fun** is the default. The car turns where you point it and never spins. Tap **Drift** (or stab the brake) while turning to slide, which fills your **Nitro**. Walls push you back onto the road. If you get stuck, the game puts you back. Cars far behind refill nitro faster. Nitro is off on the plain drag strip. Fun also adds a little push at low speed, so real cars' 0-100 times only match on Gentle.
+- **Fun** is the default. The car turns where you point it and never spins. Tap **Drift** while turning to slide, which fills your **Nitro**. Walls push you back onto the road. If you get stuck, the game puts you back. Cars far behind refill nitro faster. Nitro is off on the plain drag strip. Fun also adds a little push at low speed, so real cars' 0-100 times only match on Gentle.
 - **Gentle, Real and Real, no aids** use the realistic handling.
 - **Steering assistant**: Off, Light (follows the road when you let go) or Strong (steers itself, and you move left and right across the road). **Braking assistant** slows you for turns. Each player chooses their own, even in a fair race.
 - **Touch steering**: slide, arrow buttons or tilting the phone. Works with the phone upright or sideways.
@@ -77,7 +85,7 @@ All sound is made by the game, with no recordings. Each kind of car has its own 
 The host sets these in the Race tab. They also work alone.
 
 - **Traffic**: off, one way or two way. In two-way traffic, cars come at you on the left. None on the drag strip or test ground.
-- **Power-ups**: drive through one to carry it, up to three. Tap **Use**, or press B or Enter.
+- **Power-ups**: drive through one to carry it, up to three. Tap any of the three to use it, or hold it to throw it away. On a computer press **1**, **2** or **3**, or right-click one to throw it away.
   - **Surge** burst of speed, **Hunter** chases the car ahead, **Shockwave** throws back everyone close, **Storm** strikes the leader's road, **Trap** drops behind you, **Shield** blocks one hit, **Mend** repairs the car and fills nitro.
 - **Sky**: automatic, sunny, sunset, cloudy, foggy or night. Rain is under **Weather**.
 - **Drift boost**: the longer you hold a drift, the bigger the push when it ends. The bar and the sparks show how much you have.
@@ -92,7 +100,7 @@ Close the page, lose signal or refresh, and you come back to the same place in t
 
 ## Graphics
 
-**Auto** in Settings starts phones on a light setting: simpler lighting on trees and buildings, no glow or sun shadows, and less sharpness. If the phone still slows down, it lowers sharpness further and remembers that for a day. **High** turns everything on, for strong phones. **Low** is the lightest.
+The game watches how smoothly it runs. If a phone can't keep up, it first cuts work you can't see, such as how often far cars think. Only if that isn't enough does **Auto** lower the sharpness. **High** turns everything on, for strong phones. **Low** is the lightest. The pause card shows how many pictures a second you're getting.
 
 ## Computer drivers
 

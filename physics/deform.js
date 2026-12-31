@@ -16,7 +16,7 @@ export class Cage{
   if(pa<pb){const g=Math.sign(a)||1;return[pa,[g*c,0,-g*s]]}const g=Math.sign(b)||1;return[pb,[g*s,0,g*c]]}
  // Adds contact forces on the body through push(force, arm). b: {pos,A,vel,wW,cg}
  step(dt,b,world,push){this.peak*=Math.exp(-dt*2);const K=2.6e6,R=.07,reach=6;const near=[];for(const w of world.walls){const r=(w.r||Math.hypot(w.hx,w.hz))+reach;if((w.x-b.pos[0])**2+(w.z-b.pos[2])**2<r*r)near.push(w)}
-  if(world.other)near.push(...world.other);const edge=world.edge&&!b.soft?world.edge(b.pos,4):false;const low=b.A[1][1]<.86||b.pos[1]-world.shape(b.pos[0],b.pos[2])<b.cg[1]-.05;if(!near.length&&!low&&!edge)return 0;let total=0,moved=false;const forces=[];
+  if(world.other)for(const w of world.other){const r=Math.hypot(w.hx,w.hz)+3.4;if((w.x-b.pos[0])**2+(w.z-b.pos[2])**2<r*r)near.push(w)}const edge=world.edge&&!b.soft?world.edge(b.pos,4):false;const low=b.A[1][1]<.86||b.pos[1]-world.shape(b.pos[0],b.pos[2])<b.cg[1]-.05;if(!near.length&&!low&&!edge)return 0;let total=0,moved=false;const forces=[];
   for(const n of this.nodes){n.f=0;const r=toWorld(b.A,[n.p[0]+n.d[0]-b.cg[0],n.p[1]+n.d[1]-b.cg[1],n.p[2]+n.d[2]-b.cg[2]]),P=add(b.pos,r);let hit=null,mu=.38,wv=null;
    for(const w of near){const h=Cage.probe(w,P,R);if(h&&(!hit||h[0]>hit[0])){hit=h;wv=w.v||null}}
    if(edge){const h=world.barrier(P,R);if(h&&(!hit||h[0]>hit[0])){hit=h;wv=null;mu=.3}}

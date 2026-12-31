@@ -64,7 +64,7 @@ export class Vehicle{
   const h=toWorld(A,this.om),[x,y,z,q]=this.q,k=dt/2,nq=[x+k*(h[0]*q+h[1]*z-h[2]*y),y+k*(h[1]*q+h[2]*x-h[0]*z),z+k*(h[2]*q+h[0]*y-h[1]*x),q-k*(h[0]*x+h[1]*y+h[2]*z)],m=Math.hypot(...nq);this.q=nq.map(v=>v/m);
   const a=Math.min(1,dt*25);this.lat+=(dot(ac,Lx)/G-this.lat)*a;this.lon+=(dot(ac,Fz_)/G-this.lon)*a;this.hit=hit;this.measure();if(s.arcade)this.arcade(dt);this.drift.step(dt,this)}
  // Arcade handling. The tyres, engine and suspension still run underneath, but the car turns the way you ask and never spins.
- // turn: -1 to 1, left +. A stab of brake or handbrake while turning starts a drift; steer the other way to end it
+ // turn: -1 to 1, left +. The Drift button while turning starts a drift. The brake only brakes; steer the other way to end it
  arcade(dt){const X=this.world;if(X.edge?.(this.pos,2)){const w=X.barrier([this.pos[0],Math.min(this.pos[1],X.shape(this.pos[0],this.pos[2])+.5),this.pos[2]],1.15);if(w){ // walls turn you back onto the road and cost a little speed, more if you hit them square
     const[pen,n]=w,out=dot(this.vel,n);this.pos=add(this.pos,n,Math.min(pen,.4));if(out<0){if(out<-3&&!(this.crashT>0)){this.crashT=.16;this.crashed={f:-out,n,by:'wall'};this.crumple(n,Math.min(.34,(-out-3)*.013))}if(out<-30){this.free=.4;this.om=[this.om[0],this.om[1]+(Math.random()-.5)*3,this.om[2]]}const c=1-Math.min(.35,-out*.012);this.vel=scale(add(this.vel,n,-out*1.12),c);this.hit=Math.max(this.hit,this.M*Math.min(260,-out*22));this.sliding=0}const q=[n[2],0,-n[0]],g=dot(q,this.A[2])<0?-1:1;this.wallh=Math.atan2(q[0]*g+n[0]*.12,q[2]*g+n[2]*.12);this.scrape=.3}}if(this.scrape>0)this.scrape-=dt;if(this.crashT>0)this.crashT-=dt;if(this.turbo>0)this.turbo-=dt;
   const i=this.input,v=this.speed,u=clamp(i.turn||0,-1,1),W=this.wheels;if(this.free>0)this.free-=dt;if(this.hit>this.M*45&&!(this.scrape>0))this.free=.22;const down=W&&W.reduce((n,_,k)=>n+(this.tyres[k].out.Fz>0),0)>=2&&this.A[1][1]>.7;
@@ -72,7 +72,7 @@ export class Vehicle{
   const h=Math.atan2(this.A[2][0],this.A[2][2]),d=Math.atan2(this.vel[0],this.vel[2]),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),b=wrap(h-d),grip=this.wheels[0].gr.s.mu*(this.wheels[0].gr.water>.3?.85:1);
   // Drifting: tap Drift in a turn and the tail swings out. Steering in tightens the slide, easing off opens it, and letting the wheel
   // go or steering the other way ends it. The longer the slide, the bigger the shove when it ends
-  if(!this.sliding&&v>12&&Math.abs(u)>.22&&(i.hand>.5||i.brake>.35)){this.sliding=Math.sign(u);this.slid=this.charge=this.loose=0;this.aw=(this.aw??this.yaw)+this.sliding*1.5}
+  if(!this.sliding&&v>12&&Math.abs(u)>.22&&i.hand>.5){this.sliding=Math.sign(u);this.slid=this.charge=this.loose=0;this.aw=(this.aw??this.yaw)+this.sliding*1.5}
   if(this.sliding){const us=u*this.sliding;this.slid+=dt;this.loose=us<.12?(this.loose||0)+dt:0;this.charge=(this.charge||0)+dt*clamp(Math.abs(b)/(26*RAD),0,1.5);if(v<8||this.slid>.3&&(us<-.4||this.loose>.32||Math.abs(b)<4*RAD&&this.slid>.7)){const q=this.charge;this.tier=q>3.4?3:q>1.9?2:q>.85?1:0;if(this.tier&&v>14){this.turbo=Math.max(this.turbo||0,[0,.55,1,1.7][this.tier]);this.kick=this.tier}this.sliding=0;this.slid=this.charge=0}}else this.slid=0;
   const s=this.sliding;let want;const most=Math.min(v/8.5,(s?30:24)*grip/v,1.45);want=(s?clamp(b*1.8,-31*grip/v,31*grip/v)+clamp(s*(this.loose>0?Math.max(0,1-this.loose*3.4):1)*(28+17*clamp(u*s,-.6,1))*RAD-b,-.6,.6)*5.2:u*most)+(i.follow||0)*v;if(this.scrape>0){const e=wrap(this.wallh-h);if(Math.abs(e)<1.5&&e*want<=0||Math.abs(e)>.15)want=clamp(e*5,-2.2,2.2)}
   if(!(this.free>0)){this.aw=(this.aw??this.yaw)+clamp(want-(this.aw??this.yaw),-(s?7:this.scrape>0?20:6)*dt,(s?7:this.scrape>0?20:6)*dt);this.om=[this.om[0]*(1-dt*2),this.aw,this.om[2]*(1-dt*2)]}else this.aw=this.yaw;
@@ -81,7 +81,10 @@ export class Vehicle{
   // Nitro, and a little push that keeps speed up through a drift
   this.tank=this.tank??.5;const go=i.nitro&&this.tank>.01&&i.throttle>.2;this.nos=go?1:0;this.tank=clamp(this.tank+dt*(go?-.3:.03*(i.refill||1)+(s?.13:0)),0,1);// Hard steering never bogs the car down
   const pw=this.pwr||(this.pwr=Math.max(...this.set.engine.curve.map(([q,t])=>q*t*Math.PI/30))),got=(v-(this.v0??v))/dt,ask=i.throttle>.3&&i.brake<.05&&v<Math.min(45,this.set.vmax||99)?i.throttle*Math.min(4.5*grip,.6*pw/this.M/Math.max(4,v))*clamp((45-v)/12,0,1):0;this.lag=(this.lag||0)+(clamp(ask-got,0,6)-(this.lag||0))*Math.min(1,dt*20);
-  const push=(this.lag+(go?8.5:0)+(this.turbo>0&&i.brake<.3?8:0)+(s&&i.throttle>.3?4.6:0))*clamp(1.5-v/150,.25,1)*dt;if(push){this.vel[0]+=Math.sin(h)*push;this.vel[2]+=Math.cos(h)*push}this.v0=Math.hypot(this.vel[0],this.vel[2]);
+  const push=(this.lag+(go?8.5:0)+(this.turbo>0&&i.brake<.3?8:0)+(s&&i.throttle>.3?4.6:0))*clamp(1.5-v/150,.25,1)*dt;if(push){this.vel[0]+=Math.sin(h)*push;this.vel[2]+=Math.cos(h)*push}// The brake: a firm, even slowing-down that builds up in a moment and works the same while you steer. It never starts a slide,
+  // and it leaves a drift that is already going exactly as it was
+  if(!s&&i.brake>.05&&v>.25&&this.local[2]>.2){const need=16.5*Math.min(1.1,grip)*i.brake;this.stop=(this.stop||0)+(clamp(need+got,0,need)-(this.stop||0))*Math.min(1,dt*14);const f=Math.max(0,1-this.stop*dt/v);this.vel=[this.vel[0]*f,this.vel[1],this.vel[2]*f]}else this.stop=0;
+  this.v0=Math.hypot(this.vel[0],this.vel[2]);
   this.measure()}
  // Engine to wheels. Each coupling passes whatever torque makes both sides match, up to what it can hold
  driveline(dt,T,v){const e=this.engine,b=this.box,s=this.set,inp=this.input,w=this.w,I=this.iw,sh=this.share;

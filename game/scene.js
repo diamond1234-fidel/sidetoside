@@ -1,5 +1,5 @@
 // The world you see: sky, light, ground and scenery for each place.
-import{T,phone,col,mat,rnd,reseed,speckle,mesh,many,sign}from'./kit.js';
+import{T,phone,col,mat,rnd,reseed,speckle,mesh,many,sign,fuse}from'./kit.js';
 import{SURFACES,noise}from'../physics/surface.js';import{LANES}from'./tracks.js';import{smooth}from'../physics/math.js';import{Post}from'./post.js';import{UNDER}from'./cars3d.js';
 const two=T.DoubleSide;
 // Asphalt: fine stones, a few darker patches, and the bumps to go with them
@@ -36,9 +36,9 @@ export class Stage{
  // Materials, pictures and shapes that many pieces of road can share, so a long drive doesn't fill the phone's memory
  once(k,f){const S=this.share||(this.share=new Map());let v=S.get(k);if(!v){v=f();v.userData={...v.userData,keep:true};S.set(k,v)}return v}
  // Give back the graphics memory of a piece of road that is far behind or ahead. It is put back by itself if you return
- free(g){g.traverse(o=>{if(!o.geometry)return;if(!o.geometry.userData?.keep)o.geometry.dispose();o.dispose?.();for(const m of[].concat(o.material||[]))if(m.map&&!m.userData.keep)m.map.dispose()})}
+ free(g){g.traverse(o=>{if(!o.geometry)return;if(!o.geometry.userData?.keep)o.geometry.dispose();o.dispose?.();for(const m of[].concat(o.material||[]))if(m.map?.own)m.map.dispose()})}
  clear(){this.share=null;if(this.far){this.scene.remove(this.far);this.far.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});this.far=null}this.pieces=null;this.scene.remove(this.place);this.place.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();for(const m of[].concat(o.material||[])){if(!ROAD||m.map!==ROAD.map)m.map?.dispose();m.emissiveMap?.dispose();m.dispose()}});this.place=new T.Group();this.scene.add(this.place);this.wetMats=[];this.lamps=null;this.cones=null;reseed()}
- build(t){this.clear();this.on=t;this.light(t.id==='city');(this[t.id]||this[t.kind]).call(this,t);if(this.thrift)this.ease();this.reflect(t)}
+ build(t){this.clear();this.on=t;this.light(t.id==='city');(this[t.id]||this[t.kind]).call(this,t);if(this.thrift)this.ease();if(phone){const keep=new Set();for(const k in this.lamps||{})for(const m of this.lamps[k])keep.add(m);const no=o=>keep.has(o.material)||o.isInstancedMesh||o===this.far;if(this.pieces){const P=new Set(this.pieces.map(p=>p.g));for(const p of this.pieces)fuse(p.g,no);fuse(this.place,o=>P.has(o)||no(o))}else fuse(this.place,no);if(this.far)fuse(this.far,no)}this.reflect(t)}
  // What the cars reflect: the sky, the lights and the ground around the start, looked at once per track
  reflect(t){const R=this.R;try{const p=t.point?t.point(40,0):t.pts?[...t.pts[Math.floor(t.N*.02)]]:[0,20],full=!!R.extensions.get('EXT_color_buffer_float')||!!R.extensions.get('EXT_color_buffer_half_float'),rt=new T.WebGLCubeRenderTarget(128,{type:full?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:false}),cam=new T.CubeCamera(.5,3500,rt),hide=this.scene.children.filter(o=>o.visible&&o!==this.place&&o!==this.sky&&!o.isLight&&o!==this.far),was=this.sky.material,tm=R.toneMapping,env=this.envSky||(this.envSky=this.skyMat(true));this.paintSky(env);env.uniforms.grey.value=0;hide.forEach(o=>o.visible=false);this.sky.material=env;R.toneMapping=T.NoToneMapping;cam.position.set(p[0],2.2,p[1]);this.sky.position.set(p[0],0,p[1]);if(this.pieces)for(const q of this.pieces)q.g.visible=(q.x-p[0])**2+(q.z-p[1])**2<2900**2;cam.update(R,this.scene);R.toneMapping=tm;this.sky.material=was;hide.forEach(o=>o.visible=true);const g=new T.PMREMGenerator(R),q=g.fromCubemap(rt.texture);this.envRT?.dispose();this.envRT=q;this.scene.environment=q.texture;g.dispose();rt.dispose()}catch(e){console.warn('reflections off',e.message)}}
  // A sheet of ground that follows the height of the land
@@ -77,7 +77,7 @@ export class Stage{
    for(let i=0;i<=t.count;i++){const o=-h+i*2*h/t.count;if(i===0||i===t.count)lane(o,.08,j=>S[j]>=18);else if(t.count<=10||i%2===0)lane(o,.06,j=>S[j]>=18&&j%2===0)}
    for(const e of[1,-1]){this.ribbon(pt,e*t.half,e*(t.half+1.3),.03,red,j=>bend(S[j])&&j%2===0);this.ribbon(pt,e*t.half,e*(t.half+1.3),.03,white,j=>bend(S[j])&&j%2===1)}
    this.rails([1,-1].map(e=>pt.map(p=>[p[0]+Math.cos(p[2])*t.wall*e,0,p[1]-Math.sin(p[2])*t.wall*e])));
-   const spot=(s,o)=>{const p=t.point(s,o);return{x:p[0]-m[0],z:p[1]-m[1],a:p[2]}},board=(s,o,text,w,h2,y)=>{const p=spot(s,o);mesh(g,new T.PlaneGeometry(w,h2),names[text]||(names[text]=new T.MeshStandardMaterial({map:sign(text,512,128,'#1a1013','#fff8ec',84)})),p.x,y,p.z).rotation.y=p.a+Math.PI};
+   const spot=(s,o)=>{const p=t.point(s,o);return{x:p[0]-m[0],z:p[1]-m[1],a:p[2]}},board=(s,o,text,w,h2,y)=>{const p=spot(s,o);mesh(g,new T.PlaneGeometry(w,h2),names[text]||(names[text]=(()=>{const q=sign(text,512,128,'#1a1013','#fff8ec',84);q.own=true;return new T.MeshStandardMaterial({map:q})})()),p.x,y,p.z).rotation.y=p.a+Math.PI};
    for(let k=Math.ceil(Math.max(1000,a)/1000)*1000;k<b&&k<t.length;k+=1000)for(const e of[1,-1])board(k,e*(t.half+2.5),k/1000+' km',5,1.3,2);
    const A=[];t.bends.forEach((q,i)=>{const w=q.s-420;if(w>=a&&w<b)for(const e of[1,-1])board(w,e*(t.wall-1.5),`${i+1}: ${q.deg}° ${q.d>0?'LEFT':'RIGHT'}`,9,2.2,3);for(let s=q.s-60;s<q.s+q.len;s+=26)if(s>=a&&s<b){const p=spot(s,-q.d*(t.wall-1.2));A.push({...p,d:q.d})}});if(A.length)this.arrowsAt(A);
    const l=[];for(let k=0;k<(phone?26:48);k++){const p=spot(a+rnd()*(b-a),(rnd()<.5?-1:1)*(t.wall+16+rnd()*105)),s0=t.along(p.x+m[0],p.z+m[1]);if(Math.abs(s0.off)>t.wall+9&&!(s0.s>-15&&s0.s<110))l.push({x:p.x,z:p.z})}if(l.length)this.pines(l);
@@ -134,10 +134,10 @@ export class Stage{
  // How much to draw: r sharpness, s sun shadows, p glow and blur. In Auto a phone starts at 2 and only ever steps down, and it remembers
  // where it settled for a day. A computer starts at the top
  level(n){const L=LEVELS[n],was=this.R.shadowMap.enabled;this.lv=n;this.fancy=!!L.p;this.ratio=Math.min(devicePixelRatio||1,L.r);this.R.setPixelRatio(this.ratio);this.R.shadowMap.enabled=!!L.s;this.sun.castShadow=!!L.s;if(was!==!!L.s)this.scene.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true});this.slow=this.seenF=0;this.rest=50}
- render(ms){if(document.hidden)return;
+ render(ms){if(document.hidden||this.skip)return;
   // Nothing left to turn down and still not keeping up, as when a phone gets hot: an even 30 a second feels better than a jumpy 40. It tries 60 again now and then
   if(this.half>0)this.half-=ms;else if(this.gfx==='auto'&&phone&&this.lv===0&&ms<200){if(this.rest>0)this.rest--;else{this.seenF++;if(ms>20.5)this.slow++;if(this.seenF>=120){if(this.slow>50){this.half=45000;this.rest=90}this.slow=this.seenF=0}}}
-  if(this.gfx==='auto'&&this.lv>0&&ms<200){if(this.rest>0)this.rest--;else{this.seenF++;if(ms>20.5)this.slow++;if(this.seenF>=50){if(this.slow>24){this.level(this.lv-1);if(phone)try{localStorage.setItem('sbs-level',JSON.stringify({n:this.lv,t:Date.now()}))}catch(e){}}this.slow=this.seenF=0}}}
+  if(this.gfx==='auto'&&!this.hold&&this.lv>0&&ms<200){if(this.rest>0)this.rest--;else{this.seenF++;if(ms>20.5)this.slow++;if(this.seenF>=50){if(this.slow>24){this.level(this.lv-1);if(phone)try{localStorage.setItem('sbs-level',JSON.stringify({n:this.lv,t:Date.now()}))}catch(e){}}this.slow=this.seenF=0}}}
   this.sky.material.uniforms.t.value=performance.now()/1000;this.R.render(this.scene,this.cam);if(this.fancy)try{(this.post||(this.post=new Post(this.R))).draw(this.rush,this.night?1.15:this.kind==='sunset'?.75:.5,this.hurt,this.tint,this.haze())}catch(e){console.warn('glow off',e.message);this.fancy=false}}
  // Where the hot air behind the exhausts is on the screen
  haze(){const h=this.hot;if(!h||h.k<.05)return null;const v=(this.hv||(this.hv=new T.Vector3())).set(...h.p),far=v.distanceTo(this.cam.position);v.project(this.cam);if(v.z>1||Math.abs(v.x)>1.2)return null;return(this.h4||(this.h4=new T.Vector4())).set(v.x*.5+.5,v.y*.5+.5,h.k*Math.min(1,6/far),this.cam.aspect)}
