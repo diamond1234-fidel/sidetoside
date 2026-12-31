@@ -1,6 +1,6 @@
 // The car: body motion, and how all the systems act on it.
 import{G,RAD,clamp,smooth,dot,cross,add,scale,len,norm,axes,toWorld,toBody}from'./math.js';
-import{Tyre,COMPOUNDS}from'./tyre.js';import{Corner}from'./suspension.js';import{Steering}from'./steering.js';import{Engine}from'./engine.js';import{Transmission}from'./transmission.js';import{couple}from'./differential.js';import{Brakes}from'./brakes.js';import{Aero}from'./aero.js';import{Cage}from'./deform.js';import{DriftMeter}from'./drift.js';import{Aids}from'./aids.js';
+import{Tyre,COMPOUNDS}from'./tyre.js';import{Corner}from'./suspension.js';import{Steering}from'./steering.js';import{Engine}from'./engine.js';import{Transmission}from'./transmission.js';import{couple}from'./differential.js';import{Brakes}from'./brakes.js';import{Aero}from'./aero.js';import{Cage}from'./deform.js';import{DriftMeter}from'./drift.js';import{Aids}from'./aids.js';import{gliding,glide,land}from'./rocket.js';
 export const DT=.001; // s. Fixed physics step
 export class Vehicle{
  constructor(spec,world,set={}){this.spec=spec;this.world=world;this.build(set);this.place(0,0,0)}
@@ -27,7 +27,7 @@ export class Vehicle{
   this.engine.on=true;this.drift.reset();this.A=axes(this.q);this.wheels=null;this.measure()}
  repair(){this.cage.reset();for(const c of this.corners)c.bend={toe:0,camber:0,dx:0,dz:0,rate:1,runout:0};this.aero.loss=[0,0];this.arb=1;this.seen=0;this.hurt=null}
  measure(){this.local=toBody(this.A,this.vel);this.speed=Math.hypot(this.vel[0],this.vel[2]);this.roll=Math.asin(clamp(-this.A[0][1],-1,1));this.pitch=Math.asin(clamp(this.A[2][1],-1,1));this.yaw=this.om[1]}
- step(dt=DT){
+ step(dt=DT){if(this.rocket>0||this.fly){if(gliding(this))return glide(this,dt);if(this.fly)land(this)}
   const W=this.world,A=this.A=axes(this.q),[Lx,U,Fz_]=A,inp=this.input,cg=this.cg,wW=toWorld(A,this.om),s=this.set;this.clock+=dt;
   let F=[0,0,0],T=[0,0,0];const push=(f,r)=>{F=add(F,f);T=add(T,cross(r,f))};
   const front=Math.hypot(this.local[0],this.local[2]);

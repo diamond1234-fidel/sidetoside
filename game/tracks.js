@@ -2,7 +2,7 @@
 import{World}from'../physics/surface.js';import{clamp,smooth}from'../physics/math.js';
 export const TENS=[20000,50000,100000]; // m, how long the ten-turn road can be
 export const MAXLEN=10000; // m, the longest drag strip
-export const TRACKS={city:'Neon Harbour',bend:'One-turn road',ten:'Ten-turn road',drag:'Drag strip',circuit:'Copper Bay circuit',ground:'Test ground'};
+export const TRACKS={city:'Neon Harbour',bend:'One turn',ten:'Ten turns',drag:'Drag strip',circuit:'Copper Bay',ground:'Playground'};
 export const strip=k=>k==='drag'||k==='bend'||k==='ten'; // from a start line to a finish line, not laps
 export const BENDS=[30,60,90];
 const spline=(c,n)=>{const out=[],m=c.length;for(let i=0;i<m;i++){const[a,b,d,e]=[c[(i+m-1)%m],c[i],c[(i+1)%m],c[(i+2)%m]];for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=j=>.5*(2*b[j]+(d[j]-a[j])*t+(2*a[j]-5*b[j]+4*d[j]-e[j])*t2+(3*b[j]-a[j]-3*d[j]+e[j])*t3);out.push([f(0),f(1)])}}return out};

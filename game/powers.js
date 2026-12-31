@@ -50,5 +50,5 @@ export class Powers{
   this.storms=this.storms.filter(q=>T-q.T<4.5);P.storm.forEach((m,i)=>{const q=this.storms[i];m.visible=!!q&&T>q.T;if(!m.visible)return;const p=q.p||(q.p=this.at(q.s,q.off)),a=m.geometry.attributes.position;m.position.set(p[0],this.track.world.shape(p[0],p[1]),p[1]);if((this.n+i)%3===0){let o=0;for(let k=0;k<2;k++){let x=0,z=0,y=0;for(let j=0;j<13;j++){const X=(Math.random()-.5)*2.4*(1-j/14)*1.4,Z=(Math.random()-.5)*2.4;a.array.set([x,y,z,X,y+2.1,Z],o);o+=6;x=X;z=Z;y+=2.1}}a.needsUpdate=true}m.material.opacity=.55+Math.random()*.45;m.children[0].material.opacity=.5+Math.random()*.4;if(me&&!q.hit&&Math.hypot(p[0]-me.x,p[1]-me.z)<3.6+me.v*.01){q.hit=1;this.strike('storm',q.e.id)}});this.n++;
   if(me){const on=T<this.shieldT;this.fire.shield('me',[me.x,me.y,me.z,me.a],on)}}
  cut(i){for(const t of this.traps)if(t.e.i===i)t.gone=true}
- remove(){for(const o of this.orbs)this.scene.remove(o.g);for(const k in this.pool)for(const m of this.pool[k])this.scene.remove(m);this.fire.shield('me',null,false)}
+ remove(){const off=m=>{this.scene.remove(m);m.traverse(o=>o.geometry?.dispose())};for(const o of this.orbs)off(o.g);for(const k in this.pool)for(const m of this.pool[k])off(m);this.fire.shield('me',null,false)}
 }

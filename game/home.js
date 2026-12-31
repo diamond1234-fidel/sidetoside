@@ -1,0 +1,15 @@
+// Pictures and simple words for the menus
+const road=(d,w=11)=>`<path d="${d}" fill="none" stroke="#2b3350" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 5" stroke-linejoin="round"/>`,pic=(bg,x)=>`<svg viewBox="0 0 96 54" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="96" height="54" fill="${bg}"/>${x}</svg>`,tree=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#2f9e44"/><rect x="${x-1}" y="${y+4}" width="2" height="4" fill="#7a4a24"/>`,flag=(x,y)=>[0,1,2,3,4,5,6,7].map(i=>`<rect x="${x+i%2*4}" y="${y+(i>>1)*4}" width="4" height="4" fill="${(i%2+(i>>1))%2?'#fff':'#14245c'}"/>`).join('');
+export const PLACES={
+ city:{t:'City at night',p:pic('#27206b',[[4,16,14],[20,8,12],[34,20,11],[58,12,13],[73,18,10],[84,6,12]].map(([x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="${40-y}" fill="#4a3fb0"/>`+[0,1,2,3].map(i=>`<rect x="${x+2+i%2*5}" y="${y+4+(i>>1)*7}" width="3" height="4" fill="#ffd84a"/>`).join('')).join('')+road('M-4 46 C30 38 60 52 100 42'))},
+ bend:{t:'One big turn',p:pic('#8fd36a',tree(20,14)+tree(34,20)+tree(76,44)+road('M10 58 V34 Q10 22 28 22 H100'))},
+ ten:{t:'Long and twisty',p:pic('#a5dc7c',tree(48,10)+tree(12,34)+tree(84,40)+road('M-4 46 H18 Q28 46 28 34 V22 Q28 12 38 12 Q48 12 48 24 V34 Q48 44 58 44 Q68 44 68 30 V20 Q68 10 80 10 H100',9))},
+ drag:{t:'Straight and fast',p:pic('#7cc4f5','<rect y="30" width="96" height="24" fill="#8fd36a"/>'+road('M-4 38 H100',15)+flag(72,30))},
+ circuit:{t:'By the sea',p:pic('#48b4ea','<path d="M0 54V26Q30 8 60 18T96 14V54Z" fill="#f3dc9a"/>'+road('M22 44 Q10 44 12 34 Q16 24 36 26 Q48 27 56 21 Q74 12 82 24 Q88 36 72 40 Z',8))},
+ ground:{t:'Drive anywhere',p:pic('#ffd166','<path d="M8 46 46 24V46Z" fill="#e5342b"/>'+[60,72,84].map(x=>`<path d="M${x-5} 46 ${x} 30 ${x+5} 46Z" fill="#f57c14"/><rect x="${x-3}" y="38" width="6" height="2.500" fill="#fff"/>`).join(''))}};
+// Short, medium and long, in whatever that track counts in
+export const LONG={city:[1,3,6],circuit:[1,3,6],bend:[1609,3000,10000],drag:[402,1000,3000],ten:[20000,50000,100000]};
+const ico=x=>`<svg viewBox="0 0 48 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${x}</svg>`;
+export const STEER={slide:['Slide','Drag your thumb',ico('<circle cx="24" cy="16" r="11"/><path d="M13 16h22M24 16v11"/>')],arrows:['Buttons','Tap left or right',ico('<path d="M17 7 6 16l11 9zM31 7l11 9-11 9z" fill="currentColor"/>')],tilt:['Tilt','Turn your phone',ico('<rect x="11" y="9" width="26" height="14" rx="3" transform="rotate(-18 24 16)"/><path d="M6 22q-2-6 1-11M42 10q2 6-1 11"/>')]};
+export const LEVEL={lots:['Lots of help','The car drives itself. You help it steer.'],some:['A little help','You drive. The car helps in the turns.'],none:['No help','You do it all.']};
+export const SKILL={easy:['Easy','They wait for you'],medium:['Medium','Good drivers'],hard:['Hard','Fast drivers'],boss:['Boss','Very hard to beat']};

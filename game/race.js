@@ -32,5 +32,5 @@ export class Race{
   this.prog=(this.lap+(this.gate===-1?-1:0)+i/N)*t.len}
  finish(r){this.phase='done';this.result=r;this.onFinish?.(r)}
  // Start lights to show at this moment
- lamps(now){if(this.phase==='free')return{};const T=(now-this.at)/1000,o={stage:T>-3.5&&T<0&&!this.foul};if(this.foul)o.red=true;o.a1=T>=-1.5&&T<-1;o.a2=T>=-1&&T<-.5;o.a3=T>=-.5&&T<0;o.go=T>=0&&T<9;return o}
+ lamps(now){if(this.phase==='free')return{};const T=(now-this.at)/1000,o={stage:T>-3.5&&T<0&&!this.foul};if(this.foul)o.red=true;o.a1=T>=-3&&T<0;o.a2=T>=-2&&T<0;o.a3=T>=-1&&T<0;o.go=T>=0&&T<9;return o}
 }

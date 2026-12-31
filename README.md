@@ -15,40 +15,53 @@ You can also put this folder in a GitHub repository and import that at vercel.co
 
 Open the link on both phones. If someone can't open it without signing in, turn off Deployment Protection in the project's settings on Vercel.
 
+## Playing on your own
+
+Pick a track, then tap **Play**. You choose how long the race is, how many cars you race (0 to 11) and how good they are. On **Easy** the other cars don't run away: they wait for you and get easier to pass near the end. None of this needs the internet once the page is open.
+
+The first time someone plays, the game asks who is driving:
+
+- **A little kid**: the car goes, turns and slows down by itself. You help it steer.
+- **A big kid**: you drive, and the car helps in the turns.
+- **A racing driver**: no help.
+
+You can change it in **Settings**, under **How much help do you want?** The first three races also show what each button does.
+
 ## Race friends
 
 1. One person taps **Make a room** and becomes the host. If the host leaves, someone else takes over and the room stays open.
-2. The host taps **Send the race link**, or the others type the code and tap **Join**. Up to 20 people can race.
+2. The host taps **Invite a friend**, or the others type the code and tap **Join**. Up to 20 people can race.
 3. The host picks the track, the length or laps, and how cars are chosen: everyone chooses, random cars, or one random car for all.
 4. The host taps **Start race**. Nobody has to press Ready, it only shows who is.
 
-On a phone, **Restart** is behind the pause button. On a computer it's at the top of the screen. Alone, it restarts at once. For the host it restarts everyone. For everyone else it asks the host.
+On a phone, **Restart** is behind the pause button as **Start again**. On a computer it's at the top of the screen. Alone, it restarts at once. For the host it restarts everyone. For everyone else it asks the host.
 
 Going before green is allowed, but it costs you: your head start is added back to your time, plus 1 second.
 
-**Fair race** is on by default. Every car gets its standard setup, fresh tyres and the host's driving help. Each player keeps their own gearbox choice. The host can turn it off.
+**Fair race** (in Settings, under **More settings**) is on by default. Every car gets its standard setup, fresh tyres and the host's driving help. Each player keeps their own gearbox choice. The host can turn it off.
 
 The drag strip gets wider as more people join, up to 20 lanes. The other tracks start in random order. On the lap tracks that is three to a row.
 
 ## Driving
 
-- **Arcade** is the default. The car turns where you point it and never spins. Tap **Drift** (or stab the brake) while turning to slide, which fills your **Nitro**. Walls push you back onto the road. If you get stuck, the game puts you back. Cars far behind refill nitro faster. Nitro is off on the plain drag strip. Arcade also adds a little push at low speed, so real cars' 0-100 times only match on Easy.
-- **Easy, Sport and Raw** use the realistic handling.
+- **Fun** is the default. The car turns where you point it and never spins. Tap **Drift** (or stab the brake) while turning to slide, which fills your **Nitro**. Walls push you back onto the road. If you get stuck, the game puts you back. Cars far behind refill nitro faster. Nitro is off on the plain drag strip. Fun also adds a little push at low speed, so real cars' 0-100 times only match on Gentle.
+- **Gentle, Real and Real, no aids** use the realistic handling.
 - **Steering assistant**: Off, Light (follows the road when you let go) or Strong (steers itself, and you move left and right across the road). **Braking assistant** slows you for turns. Each player chooses their own, even in a fair race.
 - **Touch steering**: slide, arrow buttons or tilting the phone. Works with the phone upright or sideways.
-- **Automatic gas** (in Options) drives forward by itself, so one hand can steer and brake.
+- **Automatic gas** (in Settings) drives forward by itself, so one hand can steer and brake.
 - Holding **Nitro** also holds the gas.
 
 - **Nitro** sits on the steering side: above the arrows or the slide pad, or in their place when you tilt.
-- **Arrange controls** (in Options, or behind the pause button) lets you drag each control and change its size. Everything snaps to a grid. Upright and sideways are saved separately, and so is each way of steering.
-- After the finish the car brakes to a stop by itself, and cars that have finished can't be hit. **Keep driving** on the results gives you the car back.
-- After a crash the car mends itself, except on Raw. Every race starts with an undamaged car.
+- **Move the buttons** (in Settings, or behind the pause button) lets you drag each control and change its size. Everything snaps to a grid. Upright and sideways are saved separately, and so is each way of steering.
+- **Autodrive** (the steering-wheel button, or **O** on a keyboard) drives your car for you: it steers, brakes, passes, avoids traffic and uses nitro and power-ups. Tap it again to take over. You can still steer or brake while it's on. It turns itself off at the finish. Phones stop web pages when you lock the screen or take a call, so keep the game open on the screen.
+- After the finish the car brakes to a stop by itself, and cars that have finished can't be hit. **Drive around** on the results gives you the car back.
+- After a crash the car mends itself, except on **Real, no aids**. Every race starts with an undamaged car.
 
 ## Cars and custom parts
 
 - 27 different bodies, all designed for this game: supercars, hypercars, sports cars, muscle, saloons, hot hatches, SUVs, off-road, a 1960s classic, a rally car and track cars. Cars with real names use published power, weight and speed figures on the body that suits their type. They are not copies of how those cars look.
 - **Custom parts** (Car tab): wheels, paint finish, rear wing, window tint, ride height, underglow, brake calipers and flame colour. They change the look only. Everyone in the room sees them.
-- Power, gears, brakes and grip are in **Car setup**. With **Fair race** on, everyone gets the standard setup.
+- Power, gears, brakes and grip are in **Engine, brakes and gears**. With **Fair race** on, everyone gets the standard setup.
 
 ## Exhausts and sound
 
@@ -69,33 +82,38 @@ The host sets these in the Race tab. They also work alone.
 - **Sky**: automatic, sunny, sunset, cloudy, foggy or night. Rain is under **Weather**.
 - **Drift boost**: the longer you hold a drift, the bigger the push when it ends. The bar and the sparks show how much you have.
 
+## The start
+
+When the host starts a race, everyone sees **Get ready**, then **3, 2, 1, GO** at the same moment.
+
 ## Losing connection
 
 Close the page, lose signal or refresh, and you come back to the same place in the race with the same seat, for up to 4 minutes.
 
 ## Graphics
 
-**Auto** in Options lowers the sharpness, then the glow, if the phone slows down. **Low** also turns off shadows.
+**Auto** in Settings starts phones on a light setting: simpler lighting on trees and buildings, no glow or sun shadows, and less sharpness. If the phone still slows down, it lowers sharpness further and remembers that for a day. **High** turns everything on, for strong phones. **Low** is the lightest.
 
 ## Computer drivers
 
-The host adds them under **Computer drivers** in the Room tab, up to 20 cars in total. They only work in a room on the race server.
+Alone, they race you as soon as you tap **Play**. In a room, the host adds them under **Computer drivers**, up to 20 cars in total.
 
-- **Mixed** gives each one a random skill every race, from sharp to hopeless. **Easy, Medium and Hard** keep them alike.
-- **Boss** is the fastest. After each race it gets braver in the corners where it stayed clean and more careful where it slid. What it learns is saved on the host's phone, for each track.
-- They steer around the other cars, yours included, and use brakes and nitro. If you hit one, it doesn't get pushed.
+- **Every driver decides for itself.** Several times a second it looks at the road, the other cars, the traffic, the power-ups and its place in the race, then picks where to go. Each has its own character: some squeeze through small gaps, some defend, some chase power-ups.
+- They pass, block, brake, drift for nitro and use power-ups. They get exactly the same power, top speed and nitro as you would in the same car.
+- **Easy, Medium and Hard** set how good they are. **Mixed** gives each one a random skill every race.
+- **Boss** knows the track, drives on the limit, wastes nothing and defends first place. It never slows down for you. It has no extra speed, so it can be beaten, but only by driving better.
 - They don't collect wins on the scoreboard.
 
 ## Tracks
 
-- **Ten-turn road**: 100 km with ten turns, left and right, from 30° to 90°. It also comes in 20 km and 50 km. At full speed 100 km takes about 12 minutes.
+- **Ten turns**: 100 km with ten turns, left and right, from 30° to 90°. It also comes in 20 km and 50 km. At full speed 100 km takes about 12 minutes.
 - **Neon Harbour**: a 5 km night city lap with wide, fast corners.
-- **One-turn road**: a straight, one smooth 30, 60 or 90 degree right turn, and another straight. 800 m to 10 km.
-- **Drag strip**, **Copper Bay circuit** and **Test ground**.
+- **One turn**: a straight, one smooth 30, 60 or 90 degree right turn, and another straight. 800 m to 10 km.
+- **Drag strip**, **Copper Bay** and **Playground**.
 
-## Timing details, watching and the scoreboard
+## More numbers, watching and the scoreboard
 
-- **Timing details** on the result card shows who reached 60 ft, 1/8 mile, 1/4 mile, 1/2 mile, 1 km, 1 mile, 3 km and so on first, with each car's time, speed and gap, and its times to 100, 200, 300, 400 and 500 km/h.
+- **More numbers** on the result card shows who reached 60 ft, 1/8 mile, 1/4 mile, 1/2 mile, 1 km, 1 mile, 3 km and so on first, with each car's time, speed and gap, and its times to 100, 200, 300, 400 and 500 km/h.
 - Tap **Send a link to watch**, or have the other person type the code and tap **Watch that room instead**. Watchers can join in the middle of a race and see the places, scores and timing details.
 - The scoreboard counts wins by name and keeps the last 12 races. It is stored on the host's phone, so let the same person make the room each time. Not finishing counts as last.
 
@@ -106,7 +124,7 @@ Under **Car**, tap **Choose from 106 real cars**. You get that car's power, weig
 - "Limited" means the maker limits the top speed. "Claimed" means nobody has proven it, such as the Jesko Absolut's 531 km/h.
 - Power, torque, weight, 0-100 and top speed are published figures, rounded, with some gaps filled by estimates. The menu says so for those cars.
 - Stopping distance, wheelspin and cornering feel are estimates for that kind of car, not measurements.
-- 0-100 times were matched on Easy. On Sport and Raw you manage the wheelspin, so powerful rear-drive cars are slower off the line unless you feed the gas in.
+- 0-100 times were matched on Gentle. On the two Real settings you manage the wheelspin, so powerful rear-drive cars are slower off the line unless you feed the gas in.
 
 The figures are in `physics/realcars.js`, one line per car, if you want to change them. If you do, `physics/realcal.js` no longer matches that car exactly.
 
