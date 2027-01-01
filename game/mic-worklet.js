@@ -1,0 +1,3 @@
+// Runs beside the game, not inside it, so a slow picture never breaks up a voice: makes the microphone telephone-quality and hands over 40 ms at a time
+registerProcessor('mic',class extends AudioWorkletProcessor{constructor(){super();this.s=0;this.n=0;this.p=0;this.b=new Float32Array(480);this.i=0;this.on=true;this.port.onmessage=()=>{this.on=false}}
+ process(I){const d=I[0][0];if(d){const step=sampleRate/12000;for(let k=0;k<d.length;k++){this.s+=d[k];this.n++;if(++this.p>=step){this.p-=step;this.b[this.i++]=this.s/this.n;this.s=this.n=0;if(this.i===480){this.port.postMessage(this.b.slice());this.i=0}}}}return this.on}});
