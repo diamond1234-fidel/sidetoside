@@ -30,6 +30,7 @@ export class Input{
   // Autodrive has the pedals. The brake still works, and so does the steering, which moves the car aside while you hold it
   const D=this.pilot;if(D&&!this.hold&&!this.rest){if(br<.05){gas=D.gas;br=D.brake}hand=D.hand||0;t.auto=D.nitro}else t.auto=false;
   if(!D&&this.auto&&this.live&&!this.hold&&!this.rest&&!(br>.05))gas=1;
+  if(!D&&this.auto&&this.live&&br>.5&&hand>.5&&c.speed<4)gas=1; // with automatic gas: Brake and Drift together for a burnout
   if(t.nitro&&this.arcade&&!this.hold&&!(br>.05))gas=1; // one thumb can hold Nitro without letting go of the gas
   const up=v=>dt*(v?5.5:9);this.gas+=clamp(gas-this.gas,-up(0),up(1)*(t.gas?2:1));this.br+=clamp(br-this.br,-dt*10,dt*6);
   // In automatic, stop, let go of the brake and press it again to reverse. The pedals then swap. Never on the start line

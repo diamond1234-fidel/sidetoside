@@ -10,7 +10,7 @@ export class Autodrive{
  can(t){return!!t?.guide}
  // o: {T, others, traffic, powers, arcade, held, use, top, finish}
  step(dt,c,t,o){const g=t.guide(c.pos[0],c.pos[2]);if(!g||c.local[2]<-1){this.out={k:0,gas:1,brake:0,nitro:false,v:20};return this.out}
-  if(this.track!==t||this.kind!==o.arcade){this.track=t;this.kind=o.arcade;this.C=course(t,o.arcade,TUNE)}const L=this.C,loop=L.loop,v=Math.max(1,c.speed),s=loop?t.near(c.pos[0],c.pos[2]).i*t.step:t.along?t.along(c.pos[0],c.pos[2]).s:c.pos[2],half=t.half-1.7,off=g.off;
+  if(this.track!==t||this.kind!==o.arcade+!!o.road){this.track=t;this.kind=o.arcade+!!o.road;this.C=course(t,o.arcade,o.road?{...TUNE,grip:(TUNE.grip??.86)*.72,brk:(TUNE.brk??11)*.85}:TUNE)}const L=this.C,loop=L.loop,v=Math.max(1,c.speed),s=loop?t.near(c.pos[0],c.pos[2]).i*t.step:t.along?t.along(c.pos[0],c.pos[2]).s:c.pos[2],half=t.half-1.7,off=g.off;
   // Too fast for what's ahead?
   const mu=(c.wheels?.[0]?.gr.s.mu||1)*((c.wheels?.[0]?.gr.water||0)>.3?.85:1)*(o.arcade?1:clamp((c.tyres[0].out.mu||1)/1.05,.5,1.25)),q=Math.sqrt(mu),q0=q,glide=o.cap>0,lim=glide?o.cap:Math.min(L.limit(s+v*.06),L.limit(s+v*.2))*q,ahead=glide?1e3:Math.min(L.limit(s+v),L.limit(s+v*2))*q;
   const drag=t.id==='drag';if(this.home===undefined||o.T<.5)this.home=off;
@@ -19,7 +19,9 @@ export class Autodrive{
    this.cars=cars.filter(x=>x.racer);if(o.traffic)for(const p of o.traffic.near(s,8,far,o.T)){let d=p.s-s;if(loop)d=((d+t.len/2)%t.len+t.len)%t.len-t.len/2;cars.push({d,off:p.off,v:p.v,vo:0})}
    const R=roadside(o.powers,s,v,o.T,o.powers?3-o.powers.held.length:0,3.4),h=Math.atan2(c.vel[0],c.vel[2]),vo=v*Math.sin(wrap(h-g.a)),first=!this.cars.some(x=>x.d>0);
    const D=decide({off,v,vo,want:this.want,z:1,lat:Math.min(o.arcade?7:4.5,v*.15),half,brk:o.arcade?15:7,bold:.7,guard:first?.9:.6,greed:1,drift:1,nerve:1,fine:true},{line,ahead:x=>L.off(s+v*(x+.45)),sharp:clamp(Math.max(L.k(s+v*.4),L.k(s+v*1.1))*260,0,1),cars,...R});this.want=D.want;this.free=D.free;this.cap=D.cap}
-  const want=drag?this.home:this.free||this.want===undefined?line:this.want;
+  let want=drag?this.home:this.free||this.want===undefined?line:this.want;
+  // It goes round the ramps: jumping is for you
+  if(t.ramps?.length)for(const r of t.ramps){const d=((r.lip-s)%t.len+t.len)%t.len;if(d<60+v*3&&Math.abs(want-r.o)<r.w/2+2){want=r.o-Math.sign(r.o)*(r.w/2+2.2);break}}
   // Steering: as sharp as the road turns, plus a smooth move to where we want to be
   const look=o.arcade?TUNE.look:1.2,slope=drag?0:this.free?(L.off(s+v*.5)-L.off(s+v*.2))/(v*.3):0,go=clamp(slope+(clamp(want,-half,half)-off)/(look*Math.max(9,v)),-.24,.24),dir=v>3?Math.atan2(c.vel[0],c.vel[2]):Math.atan2(c.A[2][0],c.A[2][2]),nose0=v>8?wrap(Math.atan2(c.A[2][0],c.A[2][2])-dir):0,k0=g.k(v*(o.arcade?TUNE.k:.2)),k=k0/(1+k0*off)+wrap(g.a+go-dir)*(o.arcade?TUNE.gain:1.5)/Math.max(8,v)*(c.sliding?.35:1)-(o.arcade&&!c.sliding&&Math.abs(nose0)>.12?(nose0-Math.sign(nose0)*.08)*TUNE.calm/Math.max(8,v):0);
   let vt=Math.min(lim,this.cap),over=v-vt,gas=1,brake=0;if(over>0){gas=over>1?0:.35;if(over>1.2)brake=clamp(over*(o.arcade?.2:.14),.15,1)}
