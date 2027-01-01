@@ -3,7 +3,7 @@
 // Each one plans its speed for the corners ahead, saves and spends nitro, sees the cars around it (yours too), and makes mistakes:
 // a poor one misjudges corners and slides wide, a good one corrects itself. A Boss knows the track, drives on the limit and hardly ever slips,
 // with the same grip, engine and nitro as everyone else. Where to go on the road is decided in brain.js, by each driver for itself.
-import{REAL,ORDER,specOf}from'../physics/realcars.js';import{CARS}from'../physics/presets.js';import{MARKS,SPEEDS}from'./race.js';import{clamp}from'../physics/math.js';import{paceOf,reach}from'./pace.js';import{nature,decide,roadside,moment}from'./brain.js';
+import{REAL,ORDER,specOf}from'../physics/realcars.js';import{CARS}from'../physics/presets.js';import{MARKS,SPEEDS}from'./race.js';import{clamp}from'../physics/math.js';import{CONF}from'./powers.js';import{paceOf,reach}from'./pace.js';import{nature,decide,roadside,moment}from'./brain.js';
 export const LEVELS={mixed:'Mixed',easy:'Easy',medium:'Medium',hard:'Hard',boss:'Boss'};
 export const NAMES=['Ace','Blaze','Cruz','Dash','Echo','Flint','Gecko','Hawk','Indy','Jett','Kilo','Lux','Mango','Nova','Onyx','Pepper','Quill','Rocket','Sable'];
 // z: how good a driver is, 0 to 1. aim: how much of the grip it plans to use, err: how badly it misjudges a corner
@@ -73,11 +73,17 @@ export class BotField{
  // Which way the road turns: 1 left, -1 right
  turn(s){const t=this.track;if(t.kind==='circuit')return t.bend[((Math.round(s/t.step))%t.N+t.N)%t.N];if(t.bends)return t.curve(s);return t.R?-1:0}
  // Power-ups: they pick them up as they pass, and the better drivers choose their moment. Host only
- powers(P,T,use){for(const b of this.bots){if(b.r||T<1)continue;b.held=b.held||[];const g=b.held.length<(b.z>.4||this.boss?3:1)?P.grab(b.s,b.off,b.v,T):null;if(g&&(this.boss||Math.random()<.35+.65*b.z)){b.held.push(g.kind);b.wait=Math.max(b.wait||0,T+(this.boss?.1:range(4,.6,b.z)*(.5+Math.random())))}if(!b.held.length||T<(b.wait||0)||b.stun>T)continue;const all=[...P.api.others(),P.api.me()].filter(o=>o&&o.id!==b.id).map(o=>({id:o.id,o,off:o.off,v:o.v,d:o.s-b.s,guard:this.bots.find(q=>q.id===o.id)?.guard>T})),ahead=all.filter(x=>x.d>4&&x.d<210).sort((m,n)=>m.d-n.d)[0],lead=all.reduce((m,x)=>!m||x.d>m.d?x:m,null),dumb=!this.boss&&b.z<.35,aimed=P.bolts.some(q=>q.e.g===b.id),me={s:b.s,off:b.off,v:b.v,nos:b.nos,tank:b.tank,clear:b.clear,held:b.held.length},ok=k=>dumb?k==='hunter'?!!ahead:k==='storm'?lead&&lead.d>25:true:moment(k,me,all,aimed&&Math.random()<(this.boss?1:b.z*.4));
-   for(let i=0;i<b.held.length;i++){const k=b.held[i];if(!ok(k))continue;b.held.splice(i,1);b.wait=T+(this.boss?.5:range(7,1.4,b.z)*(.6+Math.random()*.8));const e={t:k,T:+T.toFixed(2),s:+b.s.toFixed(1),o:+b.off.toFixed(1),i:Math.floor(Math.random()*1e6)};if(k==='hunter')e.g=ahead.o.id;if(k==='storm'){e.g=lead.o.id;e.s=+(lead.o.s+Math.max(60,lead.o.v*1.5)).toFixed(1)}if(k==='trap')e.s=+(b.s-5).toFixed(1);if(k==='surge')b.turbo=T+2.1;if(k==='shield')b.guard=T+7;if(k==='mend')b.tank=1;use(b.id,e);break}
-   // Traps and storms in their way
-   for(const t of P.traps)if(!t.gone&&t.e.id!==b.id&&Math.abs(t.e.s-b.s)<2.6+b.v*.03&&Math.abs(t.e.o-b.off)<1.9){t.gone=true;this.struck(b,T,.55);P.api.gone(t.e.i)}for(const q of P.storms)if(T>q.T&&!(q.done||(q.done=new Set())).has(b.id)&&Math.abs(q.s-b.s)<4+b.v*.03&&Math.abs(q.off-b.off)<3.4){q.done.add(b.id);this.struck(b,T,.62)}}}
- struck(b,T,k){if(T<(b.safe||0))return;b.safe=T+2.2;if(b.guard>T){b.guard=0;return}b.v*=k;b.stun=T+.7;b.vo+=(Math.random()-.5)*8;b.slips=(b.slips||0)+1}
+ // What the computer drivers do with what they carry. They see what a player sees: who is close, what is coming, how hurt the car is
+ powers(P,T,use){for(const b of this.bots){if(b.r||T<1)continue;b.held=b.held||[];const g=b.held.length<(b.z>.4||this.boss?3:1)?P.grab(b.s,b.off,b.v,T):null;if(g&&(this.boss||Math.random()<.55+.45*b.z)){b.held.push(g.kind);b.wait=Math.max(b.wait||0,T+(this.boss?.1:range(4,.6,b.z)*(.5+Math.random())))}if(!b.held.length||T<(b.wait||0)||b.stun>T)continue;
+   const all=P.api.all().filter(o=>o.id!==b.id).map(o=>({id:o.id,off:o.off,v:o.v,d:P.span(b.s,o.s),guard:this.bots.find(q=>q.id===o.id)?.guard>T})),dumb=!this.boss&&b.z<.35;
+   // Something is chasing it. The better drivers notice more often, and wait for the right moment: 2 is the last one
+   let aimed=0;for(const q of P.bolts)if(q.e.g===b.id&&!q.back){const d=P.span(q.s,b.s);if(d>0&&d<120){if(b.sawK!==q.key){b.sawK=q.key;b.saw=Math.random()<(this.boss?1:.25+b.z*.65)}if(b.saw)aimed=d<30?2:1}}
+   const me={s:b.s,off:b.off,v:b.v,nos:b.nos,tank:b.tank,clear:b.clear,held:b.held.length,hp:b.hp??100};
+   for(let i=0;i<b.held.length;i++){const k=b.held[i];if(dumb&&!['mend','shield'].includes(k)&&Math.random()<.9)continue;const how=moment(k,me,all,aimed)||(T-(b.used||0)>9+6*(1-b.z)&&(k==='trap'||k==='surge'&&b.clear||b.held.length>2&&k==='shield'));if(!how)continue;const e=P.aim(k,{id:b.id,s:b.s,off:b.off,v:b.v},T,how==='back',how==='front');if(typeof e==='string')continue;
+    if(k==='bolt'&&(b.left=(b.left||CONF.bolt.shots)-1)>0)b.wait=T+range(.9,.3,b.z);else{b.held.splice(i,1);b.left=0;b.wait=T+(this.boss?.5:range(7,1.4,b.z)*(.6+Math.random()*.8))}
+    if(k==='surge')b.turbo=T+CONF.surge.time;if(k==='shield')b.guard=T+CONF.shield.time;if(k==='mend'){b.tank=1;b.hp=Math.min(CONF.health.max,(b.hp??100)+CONF.mend.gives)}b.used=T;use(b.id,e);break}}}
+ // Hit by one. side and along: where the push goes, across and down the road
+ struck(b,T,C,side=0,along=0){if(C.wreck){b.v*=.18;b.stun=T+CONF.health.down;b.vo+=side*5;b.slips=(b.slips||0)+1;return}b.v=Math.max(0,b.v*(1-(1-C.slow)*C.k)+along*C.push*C.k*.6);b.stun=T+.2+.25*C.spin*C.k;b.vo+=side*C.push*C.k*.7+(Math.random()-.5)*3*C.spin*C.k;if(C.spin>1)b.slips=(b.slips||0)+1}
  shot(b,g){if(g!==b.g0){b.g0=g;b.shotT=this.T+.12}return b.shotT>this.T}
  // The host's word on where they are, sent as [id, metres, offset, speed, nitro left, ...] for the moment T
  tell(){return this.bots.flatMap(b=>[b.id,+b.s.toFixed(1),+b.off.toFixed(1),+b.v.toFixed(1),+b.tank.toFixed(2)])}

@@ -1,0 +1,5 @@
+chiron.car is made from "Free Bugatti Chiron" by ALIEEEN (https://sketchfab.com/ALIEEEN),
+https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18
+Licence: Creative Commons Attribution 4.0, http://creativecommons.org/licenses/by/4.0/
+Changes: resized to fit the game, simplified, badge removed, colours baked in and the paint made changeable.
+This is a fan game. Bugatti and Chiron are names of their owner, who has nothing to do with it.

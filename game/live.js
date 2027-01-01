@@ -20,7 +20,7 @@ export class Live{
  open(){clearTimeout(this.again);if(this.state==='off')return;const w=this.w=new WebSocket(ws());this.heard=performance.now();this.since=this.since||this.heard;
   w.onopen=()=>{if(w!==this.w)return;this.heard=performance.now();this.put(this.hi(this.was&&this.miss>=LOOKS))};
   this.hook(w);
-  if(!this.beat)this.beat=setInterval(()=>{const t=performance.now();if(this.w?.readyState===1){if(this.state==='linked'){if(!this.on.token&&this.role==='race')keepLast(this.code);this.put({k:'ping',t});if(t-this.born>MOVE&&t-(this.tried||0)>4000){this.tried=t;this.move()}}if(t-this.heard>7000)this.kick()}else if(this.w?.readyState===0&&t-this.heard>(this.was?8000:70000))this.kick();if(this.state!=='linked'&&t-this.since>6000)this.on.status?.(this.state)},1000)}
+  if(!this.beat)this.beat=setInterval(()=>{const t=performance.now();if(this.w?.readyState===1){if(this.state==='linked'){if(!this.on.token&&this.role==='race')keepLast(this.code);this.put({k:'ping',t});if(t-this.born>MOVE&&t-(this.tried||0)>4000){this.tried=t;this.move()}}if(t-this.heard>2200&&this.state==='linked'&&t-(this.tried||0)>3000){this.tried=t;this.move()}/* a second line beside the silent one: whichever answers first is used */if(t-this.heard>7000)this.kick()}else if(this.w?.readyState===0&&t-this.heard>(this.was?8000:70000))this.kick();if(this.state!=='linked'&&t-this.since>6000)this.on.status?.(this.state)},1000)}
  hook(w){w.onmessage=e=>{if(w!==this.w)return;this.heard=performance.now();let d;try{d=JSON.parse(e.data)}catch(_){return}this.take(d)};w.onclose=e=>{if(w!==this.w)return;if(this.next){this.w=null;return}if(e.code===4001){this.end('You opened this game in another tab, so this one left the room.');return}if(e.code===4002){dropLast();this.end('The host removed you from the room.');return}this.retry()};w.onerror=()=>{}}
  hi(revive){const i=this.on.hello?.()||{};return{k:'hi',make:this.make&&!this.was,code:this.code,revive,role:this.role==='watch'?'watch':this.want,token:this.on.token||token,id:this.id,prog:i.prog,lap:i.lap,gen:this.gen,v:this.bv,boss:this.boss,own:this.own,me:i.me,cfg:i.cfg,board:i.board,run:revive?i.run:null,seats:revive?i.seats:null}}
  // Move to a fresh line while the old one still works
@@ -41,7 +41,7 @@ export class Live{
  setBoss(id){if(!Number.isInteger(id)||id===this.bossId)return;const was=this.boss,first=this.bossId<0;this.bossId=id;this.boss=this.role==='race'&&id===this.id;if(this.boss!==was||!first)this.on.boss?.(this.boss,first)}
  put(o){try{if(this.w?.readyState===1)this.w.send(JSON.stringify(o))}catch(e){}}
  send(o){this.put(o)}all(){}to(){}relay(){}
- sendState(d,p){if(this.w?.readyState===1&&this.w.bufferedAmount<16000)this.put({k:'s',d,p})}
+ sendState(d,p){if(this.w?.readyState===1&&this.w.bufferedAmount<3000)this.put({k:'s',d,p})}
  set(s,m){this.state=s;this.on.status?.(s,m)}
  stop(){clearInterval(this.beat);this.beat=null;clearTimeout(this.again);const x=this.next;this.next=null;if(x){x.onopen=x.onmessage=x.onclose=null;try{x.close()}catch(e){}}const w=this.w;this.w=null;if(w){w.onclose=w.onmessage=w.onopen=null;setTimeout(()=>{try{w.close()}catch(e){}},200)}}
  end(m){const was=this.was;this.stop();this.state='off';if(was)this.on.lost?.(m);else this.set('failed',m)}
