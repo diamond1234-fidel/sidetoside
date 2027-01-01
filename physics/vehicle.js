@@ -68,8 +68,7 @@ export class Vehicle{
  arcade(dt){const X=this.world;if(X.edge?.(this.pos,2)){const w=X.barrier([this.pos[0],Math.min(this.pos[1],X.shape(this.pos[0],this.pos[2])+.5),this.pos[2]],1.15);if(w){ // walls turn you back onto the road and cost a little speed, more if you hit them square
     const[pen,n]=w,out=dot(this.vel,n);this.pos=add(this.pos,n,Math.min(pen,.4));if(out<0){if(out<-3&&!(this.crashT>0)){this.crashT=.16;this.crashed={f:-out,n,by:'wall'};this.crumple(n,Math.min(.34,(-out-3)*.013))}if(out<-30){this.free=.4;this.om=[this.om[0],this.om[1]+(Math.random()-.5)*3,this.om[2]]}const c=1-Math.min(.35,-out*.012);this.vel=scale(add(this.vel,n,-out*1.12),c);this.hit=Math.max(this.hit,this.M*Math.min(260,-out*22));this.sliding=0}const q=[n[2],0,-n[0]],g=dot(q,this.A[2])<0?-1:1;this.wallh=Math.atan2(q[0]*g+n[0]*.12,q[2]*g+n[2]*.12);this.scrape=.3}}if(this.scrape>0)this.scrape-=dt;if(this.crashT>0)this.crashT-=dt;if(this.turbo>0)this.turbo-=dt;
   const i=this.input,v=this.speed,u=clamp(i.turn||0,-1,1),W=this.wheels;if(this.free>0)this.free-=dt;if(this.hit>this.M*45&&!(this.scrape>0))this.free=.22;const down=W&&W.reduce((n,_,k)=>n+(this.tyres[k].out.Fz>0),0)>=2&&this.A[1][1]>.7;
-  // A real jump: keep the car level in the air, and take the sting out of the landing so it doesn't fold up
-  if(X.jumps&&W){if(W.every((_,k)=>!(this.tyres[k].out.Fz>0))){this.airT=(this.airT||0)+dt;if(this.airT>.12){const A=this.A,e=Math.exp(-dt*5);let[a,b,c]=this.om;const pit=Math.asin(clamp(A[2][1],-1,1)),rol=Math.atan2(A[0][1],A[1][1]),want=clamp(this.vel[1]/Math.max(12,v),-.12,.12);a=a*e+(pit-want)*dt*16;c=c*e-rol*dt*16;this.om=[a,b*e,c];const g=this.pos[1]-this.cg[1]-X.shape(this.pos[0],this.pos[2]);if(g<1.3&&this.vel[1]<-2.4)this.vel=[this.vel[0],this.vel[1]+(-2.4-this.vel[1])*Math.min(1,dt*22),this.vel[2]]}}else this.airT=0}
+  if(W)this.fly1(dt,u);
   if(!down||this.local[2]<-.5||this.speed<.5){this.aw=this.yaw;this.sliding=0;this.nos=0;this.v0=v;return}
   const h=Math.atan2(this.A[2][0],this.A[2][2]),d=Math.atan2(this.vel[0],this.vel[2]),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),b=wrap(h-d),grip=this.wheels[0].gr.s.mu*(this.wheels[0].gr.water>.3?.85:1);
   // Drifting: tap Drift in a turn and the tail swings out. Steering in tightens the slide, easing off opens it, and letting the wheel
@@ -89,6 +88,24 @@ export class Vehicle{
   if(!s&&i.brake>.05&&v>.25&&this.local[2]>.2){const need=(road?14:16.5)*Math.min(1.1,grip)*i.brake;this.stop=(this.stop||0)+(clamp(need+got,0,need)-(this.stop||0))*Math.min(1,dt*(road?9:14));const f=Math.max(0,1-this.stop*dt/v);this.vel=[this.vel[0]*f,this.vel[1],this.vel[2]*f]}else this.stop=0;
   this.v0=Math.hypot(this.vel[0],this.vel[2]);
   this.measure()}
+ // In the air. The car keeps the spin it left the ramp with. A level take-off is steadied a little, so an ordinary jump lands on its
+ // wheels; a twisted or spinning one is not. Steering turns it slowly, Drift with steering rolls it, and the brake drops the nose.
+ // K: this flight. landed: how it came down, for the camera, the sound and the stunt score
+ fly1(dt,u){if(this.landT>0)this.landT-=dt;const A=this.A,X=this.world,W=this.wheels,i=this.input,on=W.reduce((n,_,k)=>n+(this.tyres[k].out.Fz>0),0),pit=Math.asin(clamp(A[2][1],-1,1)),rol=Math.atan2(A[0][1],A[1][1]),g=this.pos[1]-this.cg[1]-X.shape(this.pos[0],this.pos[2]);
+  if(!on){this.airT=(this.airT||0)+dt;let K=this.K;if(!K)K=this.K={roll:0,spin:0,flip:0,x:this.pos[0],z:this.pos[2],down:0,top:0,v:this.speed,level:Math.abs(rol)<.4&&Math.abs(this.om[2])<.55&&!(this.free>0)};
+   if(this.airT<.1)return;let[a,b,c]=this.om;const e=Math.exp(-dt*(K.level?1.6:.18)),roll=i.hand>.5&&Math.abs(u)>.2,busy=roll||Math.abs(K.roll)>.9;if(roll)K.level=false;
+   a*=e;b*=Math.exp(-dt*(K.level?1.2:.18));c*=e;if(roll)c+=clamp(-Math.sign(u)*7.4-c,-1,1)*dt*19;else if(!busy)b+=clamp(u*1.5-b,-1,1)*Math.abs(u)*dt*3.2;if(i.brake>.3)a+=dt*2.2*i.brake;
+   const want=clamp(this.vel[1]/Math.max(12,this.speed),-.28,.2);if(K.level&&!(i.brake>.3)){a+=((pit-want)*18-a*4)*dt;c+=(-rol*13-c*3.2)*dt}
+   else if(!roll&&Math.abs(rol)<.75&&this.vel[1]<0&&g<-this.vel[1]*.4+.6){c+=(-rol*9-c*4)*dt;a+=((pit-want)*6-a*3)*dt} // nearly upright and nearly down: it settles
+   this.om=[a,b,c];K.roll+=c*dt;K.spin+=b*dt;K.flip+=a*dt;K.top=Math.max(K.top,g);K.down=Math.max(K.down,-this.vel[1]);
+   // The springs can take a flat landing, up to a point. Anything else lands as hard as it falls
+   if(g<1.2&&this.vel[1]<-4.2&&A[1][1]>.94&&Math.abs(pit)<.3)this.vel=[this.vel[0],this.vel[1]+(-4.2-this.vel[1])*Math.min(1,dt*16),this.vel[2]];
+   if(A[1][1]<.45&&this.hit>this.M*25&&!K.roof){K.roof=true;this.touch(K,A[1][1],pit,rol)}}
+  else if(this.K){const K=this.K;if(this.airT>.16&&!K.roof)this.touch(K,A[1][1],pit,rol);this.K=null;this.airT=0}else this.airT=0}
+ touch(K,up,pit,rol){this.landT=.45;const v=K.down,flat=up>.93&&Math.abs(pit)<.26,L=this.landed={v,t:this.airT,far:Math.hypot(this.pos[0]-K.x,this.pos[2]-K.z),top:K.top,roll:K.roll,spin:K.spin,flip:K.flip,nose:clamp(-pit/.5,-1,1),side:clamp(rol/.7,-1,1),how:up<.1?'roof':up<.72?'side':flat?'clean':Math.abs(pit)>Math.abs(rol)?pit<0?'nose':'tail':'two wheels'};
+  if(L.how==='clean'){if(v>9){this.crumple?.([0,1,0],Math.min(.07,(v-9)*.012))}return}
+  // A poor landing costs speed and throws the car about. On its side or roof it stays there until it is put back
+  const bad=L.how==='roof'||L.how==='side',k=clamp(v/10,.15,1),f=bad?.8:1-.14*k;this.vel=[this.vel[0]*f,this.vel[1],this.vel[2]*f];if(!bad){this.free=Math.max(this.free||0,.12+.3*k);this.om=[this.om[0]*.5,this.om[1]+L.side*1.3*k,this.om[2]*.6]}if(v>3.5)this.crumple?.(bad?[L.side,.4,0]:[L.side*.5,.3,-L.nose],Math.min(.26,.03+v*.014))}
  // A burnout: gas and brake together while standing. The driven wheels spin and smoke, the car stays put
  burnout(dt){const i=this.input,W=this.wheels,ask=W&&this.speed<4&&i.throttle>.55&&i.brake>.5&&this.box.gear>=0&&this.A[1][1]>.7;this.burn=clamp((this.burn||0)+dt*(ask?2.2:-3.5),0,1);if(!(this.burn>.02)||!W)return;const d=this.set.drive,k=this.burn*(this.speed<8?1:0);for(let n=0;n<4;n++){if(d==='rwd'&&n<2||d==='fwd'&&n>1)continue;const o=this.tyres[n].out;if(!(o.Fz>0))continue;o.slide=Math.max(o.slide||0,15*k);o.heat=Math.max(o.heat||0,82000*k);this.spin[n]=(this.spin[n]+80*k*dt)%(Math.PI*2);this.tyres[n].temp=Math.min(112,this.tyres[n].temp+14*k*dt)}if(ask&&i.brake>.5){const f=Math.max(0,1-dt*9);this.vel=[this.vel[0]*f,this.vel[1],this.vel[2]*f]}}
  // Engine to wheels. Each coupling passes whatever torque makes both sides match, up to what it can hold
