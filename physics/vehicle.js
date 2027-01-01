@@ -17,8 +17,8 @@ export class Vehicle{
    this.corners.push(new Corner({type:s.type[f],half:s.track[f]/2,R:R-defl,side,front:!f,x:side*s.track[f]/2,z:f?zr:zf,m:s.unsprung[f],k:s.k[f],bump:s.bump[f],rebound:s.rebound[f],preload:F0,travel:s.travel+(s.height||0),droop:s.droop-(s.height||0),camber0:s.camber[f]*RAD,toe0:s.toe[f]*RAD,y0:R-defl-(s.height||0),drop:s.height||0}));
    this.iw.push(.5*(s.unsprung[f]*.55)*R*R*1.45)}
   this.steer=new Steering(s.steer);this.engine=new Engine(s.engine);const fw=s.drive==='rwd'?0:s.drive==='fwd'?1:s.front;this.share=[fw/2,fw/2,(1-fw)/2,(1-fw)/2];
-  this.box=new Transmission({...s.box,mode:s.mode||'auto',Rw:s.R[s.drive==='fwd'?0:1]*.98});this.brakes=new Brakes({...s.brakes,...(s.abs===undefined?{}:{abs:s.abs})});this.aero=new Aero(s.aero);
-  this.cage=new Cage({...s.size,rigid:s.mass/1300*(s.arcade?4:1)});this.drift=new DriftMeter();this.aids=new Aids(s);this.input={throttle:0,brake:0,steer:0,hand:0,clutch:0};this.clock=0;this.reaction=0;this.lat=this.lon=0;this.absorbed=0;this.arb=1;this.tank=.5;this.nos=0;this.sliding=0;this.free=0}
+  this.box=new Transmission({...s.box,mode:s.mode||'auto',Rw:s.R[s.drive==='fwd'?0:1]*.98});this.brakes=new Brakes({...s.brakes,...(s.road?{hand:3400*Math.max(1,s.mass/1150)}:{}),...(s.abs===undefined?{}:{abs:s.abs})});this.aero=new Aero(s.aero);
+  this.cage=new Cage({...s.size,rigid:s.mass/1300*(s.road?2.2:s.arcade?4:1)});this.drift=new DriftMeter();this.aids=new Aids(s);this.input={throttle:0,brake:0,steer:0,hand:0,clutch:0};this.clock=0;this.reaction=0;this.lat=this.lon=0;this.absorbed=0;this.arb=1;this.tank=.5;this.nos=0;this.sliding=0;this.free=0}
  place(x,z,heading,v=0){const h=this.world.shape(x,z);this.pos=[x,h+this.cg[1]+(this.set.height||0)+.004,z];
   const e=.8,s=Math.sin(heading),c=Math.cos(heading),pitch=Math.atan2(this.world.shape(x+s*e,z+c*e)-this.world.shape(x-s*e,z-c*e),2*e),cy=Math.cos(heading/2),sy=Math.sin(heading/2),cp=Math.cos(-pitch/2),sp=Math.sin(-pitch/2);
   this.q=[cy*sp,sy*cp,-sy*sp,cy*cp];this.vel=[s*v,0,c*v];this.om=[0,0,0];
@@ -54,15 +54,27 @@ export class Vehicle{
   this.kingpin=king;this.wheels=wheels;
   this.driveline(dt,T,front);
   // Air
-  const rh=[0,1].map(a=>{const z=a?this.zf-s.wb:this.zf;return(s.size.y0||.12)+(s.height||0)-(this.corners[a*2].q+this.corners[a*2+1].q)/2}),ae=this.aero.step(this.local[2],this.local[0],rh);
-  if(ae.V>.5){const hd=norm(this.vel);push(scale(hd,-ae.drag),scale(U,this.aero.height-cg[1]));push(scale(U,-ae.front),scale(Fz_,this.zf-cg[2]));push(scale(U,-ae.rear),scale(Fz_,this.zf-s.wb-cg[2]))}
+  const rh=[0,1].map(a=>{const z=a?this.zf-s.wb:this.zf;return(s.size.y0||.12)+(s.height||0)-(this.corners[a*2].q+this.corners[a*2+1].q)/2}),wd=W.wind,gust=wd?1+.3*Math.sin(this.clock*1.7)*Math.sin(this.clock*.53+1):0,air=wd?[this.vel[0]-wd[0]*gust,this.vel[1],this.vel[2]-wd[1]*gust]:this.vel,la=wd?toBody(A,air):this.local,ae=this.aero.step(la[2],la[0],rh);
+  if(ae.V>.5){const hd=norm(air);push(scale(hd,-ae.drag),scale(U,this.aero.height-cg[1]));push(scale(U,-ae.front),scale(Fz_,this.zf-cg[2]));push(scale(U,-ae.rear),scale(Fz_,this.zf-s.wb-cg[2]))}
   // Crash structure and anything that scrapes the ground
-  const hit=this.cage.step(dt,{pos:this.pos,A,vel:this.vel,wW,cg,M:this.M,soft:!!s.arcade},W,push);if(this.cage.changed!==this.seen&&hit>=0)this.damage();
+  const hit=this.cage.step(dt,{pos:this.pos,A,vel:this.vel,wW,cg,M:this.M,soft:!!s.arcade&&!s.road},W,push);if(this.cage.changed!==this.seen&&hit>=0)this.damage();
   // Body motion. Along its up axis only the sprung mass moves; sideways and ahead, all of it does
   const Fu=dot(F,U),ac=add(add(scale(F,1/this.M),U,Fu/this.Ms-Fu/this.M),[0,-G,0]);this.vel=add(this.vel,ac,dt);this.pos=add(this.pos,this.vel,dt);
   const tb=toBody(A,T),w=this.om,I=this.I;this.om=[w[0]+dt*(tb[0]-(I[2]-I[1])*w[1]*w[2])/I[0],w[1]+dt*(tb[1]-(I[0]-I[2])*w[2]*w[0])/I[1],w[2]+dt*(tb[2]-(I[1]-I[0])*w[0]*w[1])/I[2]].map(x=>clamp(x,-18,18));
   const h=toWorld(A,this.om),[x,y,z,q]=this.q,k=dt/2,nq=[x+k*(h[0]*q+h[1]*z-h[2]*y),y+k*(h[1]*q+h[2]*x-h[0]*z),z+k*(h[2]*q+h[0]*y-h[1]*x),q-k*(h[0]*x+h[1]*y+h[2]*z)],m=Math.hypot(...nq);this.q=nq.map(v=>v/m);
-  const a=Math.min(1,dt*25);this.lat+=(dot(ac,Lx)/G-this.lat)*a;this.lon+=(dot(ac,Fz_)/G-this.lon)*a;this.hit=hit;this.measure();if(s.arcade)this.arcade(dt);this.burnout(dt);this.drift.step(dt,this)}
+  const a=Math.min(1,dt*25);this.lat+=(dot(ac,Lx)/G-this.lat)*a;this.lon+=(dot(ac,Fz_)/G-this.lon)*a;this.hit=hit;this.measure();if(s.road&&!this.rocket&&!this.fly)this.road(dt);else if(s.arcade)this.arcade(dt);this.burnout(dt);this.drift.step(dt,this)}
+ // The realistic mode. Nothing here moves the car: speed and direction come only from the tyres, the engine, the brakes, the air and
+ // gravity. It keeps the nitro tank (extra engine power), says when a slide or a jump is going on, and how a jump came down
+ road(dt){const i=this.input,v=this.speed,W=this.wheels;for(const k of['free','scrape','crashT','turbo'])if(this[k]>0)this[k]-=dt;if(!W)return;
+  const on=W.reduce((n,_,k)=>n+(this.tyres[k].out.Fz>0),0),b=this.drift.angle,a=Math.abs(b);
+  // The Drift button starts a slide, and stability control then allows a much wider angle until it is over. With that control switched off, the gas alone can start one
+  if(this.sliding){this.slid+=dt;this.charge=(this.charge||0)+dt*clamp(a/(26*RAD),0,1.5);this.loose=a<7*RAD&&!(i.hand>.3)?(this.loose||0)+dt:0;if(v<6||this.loose>.45||a>1.5){this.sliding=0;this.slid=this.charge=0}}
+  else if(on>2&&v>9&&(i.hand>.5&&Math.abs(i.turn||i.steer||0)>.12||!this.set.esc&&a>13*RAD&&this.local[2]>5)){this.sliding=Math.sign(a>5*RAD?b:i.turn||i.steer)||1;this.slid=this.charge=this.loose=0}
+  this.aids.hold=!!this.sliding||i.hand>.4;
+  const go=i.nitro&&this.tank>.01&&i.throttle>.2&&on>0;this.nos=go?1:0;this.tank=clamp(this.tank+dt*(go?-.3:.03*(i.refill||1)+(this.sliding?.1:0)),0,1);
+  const A=this.A,pit=Math.asin(clamp(A[2][1],-1,1)),rol=Math.atan2(A[0][1],A[1][1]);if(this.landT>0)this.landT-=dt;
+  if(!on){this.airT=(this.airT||0)+dt;const K=this.K||(this.K={roll:0,spin:0,flip:0,x:this.pos[0],z:this.pos[2],down:0,top:0,v});K.roll+=this.om[2]*dt;K.spin+=this.om[1]*dt;K.flip+=this.om[0]*dt;K.top=Math.max(K.top,this.pos[1]-this.cg[1]-this.world.shape(this.pos[0],this.pos[2]));K.down=Math.max(K.down,-this.vel[1]);if(A[1][1]<.45&&this.hit>this.M*25&&!K.roof){K.roof=true;this.touch(K,A[1][1],pit,rol)}}
+  else if(this.K){const K=this.K;if(this.airT>.16&&!K.roof)this.touch(K,A[1][1],pit,rol);this.K=null;this.airT=0}else this.airT=0}
  // Arcade handling. The tyres, engine and suspension still run underneath, but the car turns the way you ask and never spins.
  // turn: -1 to 1, left +. The Drift button while turning starts a drift. The brake only brakes; steer the other way to end it
  arcade(dt){const X=this.world;if(X.edge?.(this.pos,2)){const w=X.barrier([this.pos[0],Math.min(this.pos[1],X.shape(this.pos[0],this.pos[2])+.5),this.pos[2]],1.15);if(w){ // walls turn you back onto the road and cost a little speed, more if you hit them square
@@ -102,7 +114,7 @@ export class Vehicle{
    if(g<1.2&&this.vel[1]<-4.2&&A[1][1]>.94&&Math.abs(pit)<.3)this.vel=[this.vel[0],this.vel[1]+(-4.2-this.vel[1])*Math.min(1,dt*16),this.vel[2]];
    if(A[1][1]<.45&&this.hit>this.M*25&&!K.roof){K.roof=true;this.touch(K,A[1][1],pit,rol)}}
   else if(this.K){const K=this.K;if(this.airT>.16&&!K.roof)this.touch(K,A[1][1],pit,rol);this.K=null;this.airT=0}else this.airT=0}
- touch(K,up,pit,rol){this.landT=.45;const v=K.down,flat=up>.93&&Math.abs(pit)<.26,L=this.landed={v,t:this.airT,far:Math.hypot(this.pos[0]-K.x,this.pos[2]-K.z),top:K.top,roll:K.roll,spin:K.spin,flip:K.flip,nose:clamp(-pit/.5,-1,1),side:clamp(rol/.7,-1,1),how:up<.1?'roof':up<.72?'side':flat?'clean':Math.abs(pit)>Math.abs(rol)?pit<0?'nose':'tail':'two wheels'};
+ touch(K,up,pit,rol){this.landT=.45;const v=K.down,flat=up>.93&&Math.abs(pit)<.26,L=this.landed={v,t:this.airT,far:Math.hypot(this.pos[0]-K.x,this.pos[2]-K.z),top:K.top,roll:K.roll,spin:K.spin,flip:K.flip,nose:clamp(-pit/.5,-1,1),side:clamp(rol/.7,-1,1),how:up<.1?'roof':up<.72?'side':flat?'clean':Math.abs(pit)>Math.abs(rol)?pit<0?'nose':'tail':'two wheels'};if(this.set.road)return; // the springs, the tyres and the bodywork have already dealt with it
   if(L.how==='clean'){if(v>9){this.crumple?.([0,1,0],Math.min(.07,(v-9)*.012))}return}
   // A poor landing costs speed and throws the car about. On its side or roof it stays there until it is put back
   const bad=L.how==='roof'||L.how==='side',k=clamp(v/10,.15,1),f=bad?.8:1-.14*k;this.vel=[this.vel[0]*f,this.vel[1],this.vel[2]*f];if(!bad){this.free=Math.max(this.free||0,.12+.3*k);this.om=[this.om[0]*.5,this.om[1]+L.side*1.3*k,this.om[2]*.6]}if(v>3.5)this.crumple?.(bad?[L.side,.4,0]:[L.side*.5,.3,-L.nose],Math.min(.26,.03+v*.014))}
@@ -111,9 +123,10 @@ export class Vehicle{
  // Engine to wheels. Each coupling passes whatever torque makes both sides match, up to what it can hold
  driveline(dt,T,v){const e=this.engine,b=this.box,s=this.set,inp=this.input,w=this.w,I=this.iw,sh=this.share;
   const pads=this.aids.step(dt,this);let pedal=inp.throttle*this.aids.cut;if(s.vmax&&v>s.vmax-.6&&!this.nos&&!(this.turbo>0))pedal*=clamp((s.vmax+.1-v)*1.6,0,1);if(b.next!==null&&b.mode!=='clutch'){const r=Math.abs(v/b.Rw*(b.next>0?b.gears[b.next-1]*b.final:0));pedal=b.next<b.gear&&r>e.w?.7:0}
-  b.wheel=w[0]*sh[0]+w[1]*sh[1]+w[2]*sh[2]+w[3]*sh[3];const Te=e.step(dt,pedal),cap=b.step(dt,e,this.local[2],inp.clutch,inp.throttle,inp.brake),R=b.ratio;
+  b.wheel=w[0]*sh[0]+w[1]*sh[1]+w[2]*sh[2]+w[3]*sh[3];const Te0=e.step(dt,pedal),Te=s.road&&Te0>0?Te0*(1+(this.nos?.5:0)+(this.turbo>0?.45:0)):Te0,cap=b.step(dt,e,this.local[2],inp.clutch,inp.throttle,inp.brake),R=b.ratio;
   const Tt=this.tyres.map((t,i)=>-t.out.Fx*(t.R-t.out.defl)),W=w.map((x,i)=>x+Tt[i]/I[i]*dt);let we=e.w+Te/e.inertia*dt,Tc=0;
-  if(cap>0&&R){const win=R*(W[0]*sh[0]+W[1]*sh[1]+W[2]*sh[2]+W[3]*sh[3]),inv=1/e.inertia+R*R*(sh[0]**2/I[0]+sh[1]**2/I[1]+sh[2]**2/I[2]+sh[3]**2/I[3]);Tc=clamp((we-win)/(inv*dt),-cap,cap);b.slip=we-win}
+  // With traction control, engine braking is held below what the driven tyres can take, as modern cars do
+  if(cap>0&&R){const win=R*(W[0]*sh[0]+W[1]*sh[1]+W[2]*sh[2]+W[3]*sh[3]),inv=1/e.inertia+R*R*(sh[0]**2/I[0]+sh[1]**2/I[1]+sh[2]**2/I[2]+sh[3]**2/I[3]);Tc=clamp((we-win)/(inv*dt),s.road&&this.aids.tc?-Math.min(cap,this.M*1.3*this.tyres[2].R/Math.abs(R)):-cap,cap);b.slip=we-win}
   we-=Tc/e.inertia*dt;e.w=Math.max(0,we);if(b.mode==='clutch'&&e.rpm<e.idle*.42)e.on=false;if(e.on&&e.w<30)e.w=30;
   const Td=sh.map(x=>x*Tc*R);W.forEach((_,i)=>W[i]+=Td[i]/I[i]*dt);
   const lock=(a,c,d,drive)=>{const x=couple(d,W[a],W[c],I[a],I[c],drive,dt);W[a]-=x/I[a]*dt;W[c]+=x/I[c]*dt;Td[a]-=x;Td[c]+=x};
@@ -127,7 +140,7 @@ export class Vehicle{
  // Crushed structure changes how the car drives
  // Push the bodywork in where a wall was hit, for looks: the car still drives
  crumple(n,k){const A=this.A,l=[dot(n,A[0]),dot(n,A[1]),dot(n,A[2])],N=this.cage.nodes;let far=-1e9;for(const q of N)far=Math.max(far,-(q.p[0]*l[0]+q.p[2]*l[2]));for(const q of N){const e=far+(q.p[0]*l[0]+q.p[2]*l[2]);if(e<.75){const a=k*(1-e/.75)*(.7+.6*Math.abs(Math.sin(q.p[0]*9+q.p[1]*7+q.p[2]*5)));q.d=[clamp(q.d[0]+l[0]*a,-.42,.42),clamp(q.d[1]-a*.22,-.3,.3),clamp(q.d[2]+l[2]*a,-.5,.5)]}}this.cage.changed++;this.seen=this.cage.changed}
- damage(){this.seen=this.cage.changed;const w={};this.corners.forEach((c,i)=>{const d=this.cage.near([c.x,c.y0,c.z]),b=c.bend,m=len(d);if(m<.003)return;b.dx=clamp(d[0]*.55,-.2,.2);b.dz=clamp(d[2]*.55,-.25,.25);b.toe=clamp(d[2]*c.side*-.55+d[0]*(c.front?.35:-.35),-.4,.4);b.camber=clamp(d[0]*.9,-.35,.35);b.rate=clamp(1-m*1.3,.35,1);b.runout=clamp((m-.05)*.035,0,.009)});
+ damage(){this.seen=this.cage.changed;const w={};this.corners.forEach((c,i)=>{const d=this.cage.near([c.x,c.y0,c.z]),b=c.bend,m=len(d);if(m<.003)return;b.dx=clamp(d[0]*.55,-.2,.2);b.dz=clamp(d[2]*.55,-.25,.25);b.toe=clamp(d[2]*c.side*-.55+d[0]*(c.front?.35:-.35),-.4,.4);b.camber=clamp(d[0]*.9,-.35,.35);b.rate=clamp(1-m*1.3,.35,1);b.runout=clamp((m-.05)*.035,0,.009);if(this.set.road){const q=.3;b.dx*=q;b.dz*=q;b.toe*=q;b.camber*=q;b.rate=1-(1-b.rate)*q;b.runout*=q}});
   const f=len(this.cage.near([0,.3,this.set.size.L/2],1.1)),r=len(this.cage.near([0,.6,-this.set.size.L/2],1.1));this.aero.loss=[clamp(f*2.4,0,.9),clamp(r*2.4,0,.9)];this.arb=clamp(1-this.cage.energy/9e5,.4,1)}
 }
 export{COMPOUNDS};
