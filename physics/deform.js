@@ -27,7 +27,7 @@ export class Cage{
    
    const vt=add(v,nn,-vn),s=len(vt),Ff=mu*F*Math.min(1,s/.25),f=add(scale(nn,F),vt,s>1e-6?-Ff/s:0);n.f=F;total+=F;if(nn[1]<.6)this.solid+=F;forces.push([f,r,who])}
   // Structure can't pass on more than about 90 g, however deep two bodies meet
-  const top=90*9.81*(b.M||1300),k=total>top?top/total:1;total*=k;for(const[f,r,w]of forces){push(k<1?scale(f,k):f,r);if(w?.J){w.J[0]-=f[0]*k*dt;w.J[1]-=f[2]*k*dt;if(w.m){w.v[0]-=f[0]*k*dt/w.m;w.v[2]-=f[2]*k*dt/w.m}}} // the other car is pushed just as hard
+  const top=90*9.81*(b.M||1300),k=total>top?top/total:1;total*=k;for(const[f,r,w]of forces){push(k<1?scale(f,k):f,r);if(w?.J){const jx=f[0]*k*dt,jz=f[2]*k*dt;w.J[0]-=jx;w.J[1]-=jz;if(w.J0){w.J0[0]-=jx;w.J0[1]-=jz}if(w.m){w.v[0]-=f[0]*k*dt/w.m;w.v[2]-=f[2]*k*dt/w.m}}} // the other car is pushed just as hard
   if(moved){ // neighbours are dragged along once a link stretches or folds past its limit
    for(let it=0;it<2;it++)for(const[a,c,l]of this.links){const A=this.nodes[a],C=this.nodes[c],e=add(add(C.p,C.d),add(A.p,A.d),-1),d=len(e)||1e-6,lim=d>l?1.08:.66,x=d/l;if((d>l&&x>lim)||(d<l&&x<lim)){const cor=(d-l*lim)/d,p=A.f>0?0:C.crush>A.crush?1:.25,q=C.f>0?0:A.crush>C.crush?1:.25;if(!(p+q))continue;const wa=p/(p+q),wc=q/(p+q);A.d=add(A.d,e,cor*wa);C.d=add(C.d,e,-cor*wc);const m=Math.abs(cor)*d;A.crush=Math.min(1.5,A.crush+m*wa*.5);C.crush=Math.min(1.5,C.crush+m*wc*.5)}}
    for(const n of this.nodes){const D=len(n.d);if(D>.85)n.d=scale(n.d,.85/D)}
