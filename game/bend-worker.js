@@ -1,0 +1,18 @@
+// Works out how a crash bends the bodywork, away from the thread that draws the picture, so that a hit never makes the game stop.
+// The idea is Strada's. Two kinds: 'soft', this game's own bodies, and 'real', the detailed ones of the realistic roads
+const models=new Map(),N=4;
+function bindTo(p,K,wide){const n=p.length/3,id=new Uint16Array(n*N),w=new Float32Array(n*N),b=new Float64Array(4),k=new Int32Array(4),m=K.length/3;
+ for(let i=0;i<n;i++){b.fill(1e9);k.fill(0);const x=p[i*3],y=p[i*3+1],z=p[i*3+2];for(let c=0;c<m;c++){const dx=K[c*3]-x,dy=K[c*3+1]-y,dz=K[c*3+2]-z,d=dx*dx+dy*dy*1.4+dz*dz;if(d<b[3]){let j=3;while(j>0&&b[j-1]>d){b[j]=b[j-1];k[j]=k[j-1];j--}b[j]=d;k[j]=c}}let t=0;for(let j=0;j<N;j++){w[i*N+j]=1/(b[j]+wide);t+=w[i*N+j]}for(let j=0;j<N;j++){w[i*N+j]/=t;id[i*N+j]=k[j]}}return{id,w}}
+function normals(p,ix,o){o.fill(0);for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=p[c]-p[b],uy=p[c+1]-p[b+1],uz=p[c+2]-p[b+2],vx=p[a]-p[b],vy=p[a+1]-p[b+1],vz=p[a+2]-p[b+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;o[a]+=x;o[a+1]+=y;o[a+2]+=z;o[b]+=x;o[b+1]+=y;o[b+2]+=z;o[c]+=x;o[c+1]+=y;o[c+2]+=z}for(let i=0;i<o.length;i+=3){const l=Math.sqrt(o[i]*o[i]+o[i+1]*o[i+1]+o[i+2]*o[i+2])||1;o[i]/=l;o[i+1]/=l;o[i+2]/=l}return o}
+const take=(a,n,T)=>a&&a.byteLength===n*T.BYTES_PER_ELEMENT?a:new T(n);
+const zone=(x,z)=>(z<0?0:2)+(x>0?1:0);
+function soft(m,D,give){const{p:p0,id,w}=m,n=p0.length/3,p=take(give?.[0],n*3,Float32Array);for(let i=0;i<n;i++){let x=0,y=0,z=0;for(let j=i*N;j<i*N+N;j++){const k=id[j]*3,q=w[j];x+=D[k]*q;y+=D[k+1]*q;z+=D[k+2]*q}const a=i*3;p[a]=p0[a]+x;p[a+1]=p0[a+1]+y;p[a+2]=p0[a+2]+z}
+ const q=normals(p,m.ix,take(give?.[1],n*3,Float32Array)),n0=m.n0;if(n0)for(let i=0;i<n*3;i+=3)if(Math.abs(p[i]-p0[i])+Math.abs(p[i+1]-p0[i+1])+Math.abs(p[i+2]-p0[i+2])<.004){q[i]=n0[i];q[i+1]=n0[i+1];q[i+2]=n0[i+2]}return{p,n:q}}
+function real(m,D,give){const{p:p0,f:f0,q:q0,id,w}=m,n=p0.length/3,p=take(give?.[0],n*3,Float32Array),f=take(give?.[2],n*2,m.f.constructor),Z=[0,0,0,0],G=[0,0,0];
+ for(let i=0;i<n;i++){let x=0,y=0,z=0;for(let j=i*N;j<i*N+N;j++){const k=id[j]*3,q=w[j];x-=D[k]*q;y+=D[k+1]*q;z-=D[k+2]*q}const a=i*3,X=p0[a],Y=p0[a+1],V=p0[a+2],s=Math.sqrt(x*x+y*y+z*z);
+  if(s>.004){const c=Math.min(1,s*3)*.55*s,r=Math.sin(X*23+V*17)*Math.sin(Y*29-V*13+X*7);x+=c*r*.5;y+=c*Math.sin(X*19-V*27)*.45;z+=c*Math.sin(Y*31+X*21)*.5} // folded metal is never smooth
+  p[a]=X+x;p[a+1]=Math.max(.06,Y+y);p[a+2]=V+z;const k=f0[i*2];if(k>=7&&k<=10){const o=zone(X,V);if(s>Z[o])Z[o]=s}else if(k===1&&Y>.7){const o=V<-.25?0:V>.9?2:1;if(s>G[o])G[o]=s}f[i*2]=k;f[i*2+1]=Math.round(f0[i*2+1]*(1-Math.min(.72,Math.max(0,s-.03)*2.1)))}
+ const lamp=Z.map(s=>s>.13?0:s>.07?.45:1);for(let i=0;i<n;i++){const k=f0[i*2],X=p0[i*3],Y=p0[i*3+1],V=p0[i*3+2];if(k>=7&&k<=10){if(!lamp[zone(X,V)])f[i*2]=3}else if(k===1&&Y>.7&&G[V<-.25?0:V>.9?2:1]>.1)f[i*2]=17}
+ if(!m.n0)m.n0=normals(p0,m.ix,new Float32Array(n*3));const q=normals(p,m.ix,take(give?.[1],n*3,Float32Array)),n0=m.n0,d=m.norm;for(let i=0;i<n*3;i+=3){const x=q0[i]/d+q[i]-n0[i],y=q0[i+1]/d+q[i+1]-n0[i+1],z=q0[i+2]/d+q[i+2]-n0[i+2],l=Math.sqrt(x*x+y*y+z*z)||1;q[i]=x/l;q[i+1]=y/l;q[i+2]=z/l}return{p,n:q,f,lamp}}
+onmessage=({data:m})=>{if(m.drop)return void models.delete(m.drop);if(m.model){const b=bindTo(m.p,m.K,m.wide);models.set(m.model,{...m,...b});if(m.kind==='real')models.get(m.model).n0=normals(m.p,m.ix,new Float32Array(m.p.length));return}
+ const M=models.get(m.key);if(!M)return postMessage({job:m.job});const r=(M.kind==='real'?real:soft)(M,m.D,m.give);postMessage({job:m.job,...r},[r.p.buffer,r.n.buffer,...(r.f?[r.f.buffer]:[])])};

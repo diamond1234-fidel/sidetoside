@@ -4,6 +4,6 @@ Licence: Creative Commons Attribution 4.0, http://creativecommons.org/licenses/b
 Changes: resized to fit the game, simplified, badge removed, colours baked in and the paint made changeable.
 This is a fan game. Bugatti and Chiron are names of their owner, who has nothing to do with it.
 
-jeskoattack.car is made from the file Hypercar_Winged.glb, sent in by the owner of this game for use in it.
-The file names no author and no licence. If you know who made it, add their name here and check that they are happy with it. Changes: resized to fit the game, simplified, badges left out.
+jesko.car is made from Vectra_Hypercar.glb and jeskoattack.car from Hypercar_Winged.glb, sent in by the owner of this game for use in it.
+The files name no author and no licence. If you know who made it, add their name here and check that they are happy with it. Changes: resized to fit the game, simplified, badges left out.
 This is a fan game. Koenigsegg and Jesko are names of their owner, who has nothing to do with it.

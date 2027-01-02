@@ -205,14 +205,9 @@ export function makeContacts(ac){
       rush(t,.631,21+rand()*75,721+rand()*1418,226)
     }
   })
-  if(typeof requestIdleCallback==='function'&&!ac.startRendering){
-    function prime(){
-      if(ac.state==='closed')return
-      queue.shift()()
-      if(queue.length)requestIdleCallback(prime)
-    }
-    requestIdleCallback(prime)
-  }
+  const later=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,70)
+  const prime=()=>{if(ac.state==='closed'||!queue.length)return;queue.shift()();later(prime)}
+  later(prime)
   return bank
 }
 

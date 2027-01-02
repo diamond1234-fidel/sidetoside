@@ -2,7 +2,7 @@
 import{World}from'../physics/surface.js';import{clamp,smooth}from'../physics/math.js';
 export const TENS=[20000,50000,100000]; // m, how long the ten-turn road can be
 export const MAXLEN=10000; // m, the longest drag strip
-import{PARTS,isPasso,passo}from'./passo.js';
+import{PARTS,isPasso,passo,liftOf}from'./passo.js';
 export{PARTS,isPasso};
 export const TRACKS={forest:'Pine Lake',...Object.fromEntries(Object.entries(PARTS).map(([k,v])=>[k,v[0]])),city:'Neon Harbour',bend:'One turn',ten:'Ten turns',drag:'Drag strip',circuit:'Copper Bay',lagos:'Lagoon City',peak:'Cloud Mountain',beach:'Sunset Beach',ground:'Playground'};
 export const strip=k=>k==='drag'||k==='bend'||k==='ten'||isPasso(k); // from a start line to a finish line, not laps
@@ -10,12 +10,14 @@ export const BENDS=[30,60,90];
 const spline=(c,n)=>{const out=[],m=c.length;for(let i=0;i<m;i++){const[a,b,d,e]=[c[(i+m-1)%m],c[i],c[(i+1)%m],c[(i+2)%m]];for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=j=>.5*(2*b[j]+(d[j]-a[j])*t+(2*a[j]-5*b[j]+4*d[j]-e[j])*t2+(3*b[j]-a[j]-3*d[j]+e[j])*t3);out.push([f(0),f(1)])}}return out};
 export const LANE=4.4,strips=[6,10,15,20]; // m a lane, and the lane counts a strip can have
 export const lanesFor=n=>strips.find(k=>k>=n)||20;
-export function dragStrip(length,cars=2){
- const L=clamp(+length||402,50,MAXLEN),stop=Math.max(450,Math.min(L>3000?2200:1100,L*.9+300)),end=L+stop,count=lanesFor(cars),half=count*LANE/2+1.5,lanes=[...Array(count)].map((_,i)=>(i%2?-1:1)*(Math.floor(i/2)+.5)*LANE-(count%2?LANE/2:0));
- const w=new World({surface:(x,z)=>Math.abs(x)<=half+.6?(z>-12&&z<18&&Math.abs(x)<half-1.5?'prep':z<end&&z>-70?'asphalt':z<end+90?'gravel':'grass'):'grass'});
- w.edge=(p,m)=>Math.abs(p[0])>half-m||p[2]>end+90-m-3||p[2]<-70+m+3;
- w.barrier=(P,r)=>{if(P[1]>1.2)return null;let h=[Math.abs(P[0])+r-half,[-Math.sign(P[0]),0,0]];const f=P[2]+r-end-90,b=-70-(P[2]-r);if(f>h[0])h=[f,[0,0,-1]];if(b>h[0])h=[b,[0,0,1]];return h[0]>0?h:null};
- return{kind:'drag',id:'drag',guide:(x,z)=>({a:0,off:x,half,k:()=>0}),world:w,length:L,end,half,count,lanes,z0:-1.7,spawn:(i,c)=>({x:lanes[i]??0,z:-(c?c.zf-c.cg[2]+c.tyres[0].R*.25:1.6)-.12,a:0})}}
+// The strip lies at the height of the land around it. open: no lanes to keep to, for knockouts, chases and drift battles
+export const HIGH=24;
+export function dragStrip(length,cars=2,open=false,long=false){
+ const L=long?MAXLEN:clamp(+length||402,50,MAXLEN),stop=Math.max(450,Math.min(L>3000?2200:1100,L*.9+300)),end=L+stop,count=lanesFor(cars),half=count*LANE/2+.313,wall=half+.43,lanes=[...Array(count)].map((_,i)=>(i%2?-1:1)*(Math.floor(i/2)+.5)*LANE-(count%2?LANE/2:0));
+ const w=new World({shape:()=>HIGH,surface:(x,z)=>Math.abs(x)<=half+.5?(z>-12&&z<18&&Math.abs(x)<half-.3?'prep':z<end+95?'asphalt':'grass'):'grass'});
+ w.edge=(p,m)=>Math.abs(p[0])>wall-m||p[2]>end+90-m-3||p[2]<-70+m+3;
+ w.barrier=(P,r)=>{if(P[1]>HIGH+1.2)return null;let h=[Math.abs(P[0])+r-wall,[-Math.sign(P[0]),0,0]];const f=P[2]+r-end-90,b=-70-(P[2]-r);if(f>h[0])h=[f,[0,0,-1]];if(b>h[0])h=[b,[0,0,1]];return h[0]>0?h:null};
+ return{kind:'drag',id:'drag',open,long,straight:!open,guide:(x,z)=>({a:0,off:x,half,k:()=>0}),along:(x,z)=>({s:z,off:x,a:0}),point:(s,o=0)=>[o,s,0],curve:()=>0,world:w,length:L,end,half,wall,count,lanes,z0:-1.7,spawn:(i,c)=>({x:lanes[i]??0,z:-(c?c.zf-c.cg[2]+c.tyres[0].R*.25:1.6)-.12,a:0})}}
 // A straight, one wide smooth turn, and another straight. Distances run along the middle of the road
 export const bendLength=(L,deg)=>Math.max(800,L);
 // Ten turns of different sharpness, left and right, with long straights between
@@ -72,7 +74,7 @@ function loop({id,ctl,half,wall,N,shape:land,out,ramps:RP=[],cuts:CP=[]}){
  const cuts=CP.map(({a,b,via,w:cw,s:sf})=>{const ia=Math.floor(a*N),ib=Math.floor(b*N),C=[pts[(ia-12+N)%N],pts[ia],...via,pts[ib],pts[(ib+12)%N]],P=[];for(let i=1;i<C.length-2;i++){const[p,q,r,s]=[C[i-1],C[i],C[i+1],C[i+2]];for(let k=0;k<24;k++){const t=k/24,f=j=>.5*(2*q[j]+(r[j]-p[j])*t+(2*p[j]-5*q[j]+4*r[j]-s[j])*t*t+(3*q[j]-p[j]-3*r[j]+s[j])*t**3);P.push([f(0),f(1)])}}P.push([...pts[ib]]);const X=P.map(p=>p[0]),Z=P.map(p=>p[1]);let L=0;const D=P.map((p,i)=>i?L+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0);return{ia,ib,P,D,len:L,w:cw,s:sf,x0:Math.min(...X)-12,x1:Math.max(...X)+12,z0:Math.min(...Z)-12,z1:Math.max(...Z)+12}});
  // Ramps stand on straight parts of the road: they rise over 18 metres and end in the air
  // A ramp: [where, across, width, height, length, twist]. A twisted one rises more on one side, which throws the car into a roll
- const ramps=RP.map(([f,o,wd,RH=.95,RL=18,tw=0])=>{const R=(i,s,lip,o,a,x,z)=>({i,s,lip,o,w:wd,a,x,z,sa:Math.sin(a),ca:Math.cos(a),h:RH,L:RL,tw,k:RH*1.3/RL});if(f==='cut'){const c=cuts[0],i=Math.max(1,c.D.findIndex(d=>d>c.len*o)),p=c.P[i],q=c.P[i+1],a=Math.atan2(q[0]-p[0],q[1]-p[1]);return R(-1,-1e9,-1e9,0,a,p[0],p[1])}const i=Math.floor(f*N),p=pts[i],n=nor[i],a=ang[i],x=p[0]+n[0]*o,z=p[1]+n[1]*o;return R(i,i*step,i*step+RL,o,a,x,z)}),lift=(x,z)=>{for(const r of ramps){const u=x-r.x,v=z-r.z;if(u*u+v*v>1500)continue;const d=u*r.sa+v*r.ca,c=u*r.ca-v*r.sa;if(d<=0||d>=r.L+.3||Math.abs(c)>r.w/2)continue;const t=d/r.L;return(d<r.L?r.h*t**1.3*(1+r.tw*t*c/(r.w/2)):r.h*(1+r.tw*c/(r.w/2))*(1-(d-r.L)/.3))*Math.min(1,(r.w/2-Math.abs(c))/.12)}return 0},hill=ramps.length?(x,z)=>land(x,z)+lift(x,z):land;
+ const ramps=RP.map(([f,o,wd,RH=.95,RL=18,tw=0])=>{const R=(i,s,lip,o,a,x,z)=>({i,s,lip,o,w:wd,a,x,z,sa:Math.sin(a),ca:Math.cos(a),h:RH,L:RL,tw,k:RH*1.3/RL});if(f==='cut'){const c=cuts[0],i=Math.max(1,c.D.findIndex(d=>d>c.len*o)),p=c.P[i],q=c.P[i+1],a=Math.atan2(q[0]-p[0],q[1]-p[1]);return R(-1,-1e9,-1e9,0,a,p[0],p[1])}const i=Math.floor(f*N),p=pts[i],n=nor[i],a=ang[i],x=p[0]+n[0]*o,z=p[1]+n[1]*o;return R(i,i*step,i*step+RL,o,a,x,z)}),lift=liftOf(ramps),hill=ramps.length?(x,z)=>land(x,z)+lift(x,z):land;
  const cutAt=(x,z,m=1.5)=>{for(const c of cuts){if(x<c.x0||x>c.x1||z<c.z0||z>c.z1)continue;let b=null,bd=1e9;for(let i=0;i<c.P.length-1;i++){const[p,q]=[c.P[i],c.P[i+1]],u=q[0]-p[0],v=q[1]-p[1],l=u*u+v*v,t=clamp(((x-p[0])*u+(z-p[1])*v)/l,0,1),d=Math.hypot(x-p[0]-u*t,z-p[1]-v*t);if(d<bd){bd=d;b=[i,t,Math.atan2(u,v)]}}if(bd<c.w+m){const[i,t,a]=b,p=c.P[i],o=(x-p[0])*Math.cos(a)-(z-p[1])*Math.sin(a);return{c,f:(c.D[i]+(c.D[i+1]-c.D[i])*t)/c.len,off:o,d:bd,a}}}return null};
  const near=cuts.length?(x,z)=>{const q=road(x,z);if(q&&Math.abs(q.off)<=wall)return q;const c=cutAt(x,z);return c?{i:Math.floor(c.c.ia+(c.c.ib-c.c.ia)*c.f),off:c.off,cut:c}:q}:road;
  const w=new World({shape:hill,surface:(x,z)=>{const q=near(x,z);if(!q)return out||'grass';const o=Math.abs(q.off);if(q.cut)return o<q.cut.c.w?q.cut.c.s:out;if(out&&o>=half){const c=cutAt(x,z,0);if(c)return c.c.s;return o<half+1.3&&kerb[q.i]?'kerb':out}return o<half?'asphalt':o<half+1.3&&kerb[q.i]?'kerb':id==='city'?'concrete':o<half+6&&kerb[q.i]?'gravel':'grass'}});
@@ -90,4 +92,4 @@ export function testGround(){
  const walls=[{x:20,z:440,hx:5,hz:1,h:1.7},{x:18,z:540,hx:5,hz:1,h:1.7,a:Math.PI/4},{x:20,z:350,r:.3,h:3.4}],w=new World({surface,shape,walls});
  const cones=[];for(let i=0;i<9;i++)cones.push([-2,150+i*18]);for(const[r,x,z]of[[14,-120,120],[14,-215,120]])for(let i=0;i<10;i++){const a=i/10*2*Math.PI;cones.push([x+r*Math.cos(a),z+r*Math.sin(a)])}
  return{kind:'ground',world:w,walls,cones,spawn:i=>({x:i?4:0,z:-20,a:0}),places:{'Main straight':[0,-20,0],'Drift pad':[-168,20,0],'Road surfaces':[72,-30,0],'Rough road':[-23,10,0],'Hill':[-23,330,0],'Cones':[-.6,90,0],'Crash wall':[20,390,0]}}}
-export const makeTrack=(k,o={})=>isPasso(k)?passo(k):k==='drag'?dragStrip(o.length,o.cars):k==='bend'?bendRoad(o.length,o.deg,o.cars):k==='ten'?tenRoad(o.length,o.cars):LOOPS[k]?LOOPS[k]():testGround();
+export const makeTrack=(k,o={})=>isPasso(k)?passo(k,o.long):k==='drag'?dragStrip(o.length,o.cars,o.open,o.long):k==='bend'?bendRoad(o.length,o.deg,o.cars):k==='ten'?tenRoad(o.length,o.cars):LOOPS[k]?LOOPS[k]():testGround();

@@ -118,7 +118,7 @@ export class Vehicle{
    a*=e;b*=Math.exp(-dt*(K.level?1.2:.18));c*=e;if(roll)c+=clamp(-Math.sign(u)*7.4-c,-1,1)*dt*19;else if(!busy)b+=clamp(u*1.5-b,-1,1)*Math.abs(u)*dt*3.2;if(i.brake>.3)a+=dt*2.2*i.brake;
    const want=clamp(this.vel[1]/Math.max(12,this.speed),-.28,.2);this.om=[a,b,c];if(!roll&&!K.roof&&!(i.brake>.3&&K.t>.6)){this.settleAir(dt,K,pit,rol,this.free>0?.35:1);[a,b,c]=this.om}K.roll+=c*dt;K.spin+=b*dt;K.flip+=a*dt;K.top=Math.max(K.top,g);K.down=Math.max(K.down,-this.vel[1]);
    // The springs can take a flat landing, up to a point. Anything else lands as hard as it falls
-   if(g<1.2&&this.vel[1]<-4.2&&A[1][1]>.94&&Math.abs(pit)<.3)this.vel=[this.vel[0],this.vel[1]+(-4.2-this.vel[1])*Math.min(1,dt*16),this.vel[2]];
+   if(g<.45&&this.vel[1]<-5.6&&A[1][1]>.94&&Math.abs(pit)<.3)this.vel=[this.vel[0],this.vel[1]+(-5.6-this.vel[1])*Math.min(1,dt*30),this.vel[2]];
    if(A[1][1]<.45&&this.hit>this.M*25&&!K.roof){K.roof=true;this.touch(K,A[1][1],pit,rol)}}
   else if(this.K){const K=this.K;if(this.airT>.16&&!K.roof)this.touch(K,A[1][1],pit,rol);this.K=null;this.airT=0}else this.airT=0}
  touch(K,up,pit,rol){this.landT=.45;const v=K.down,flat=up>.93&&Math.abs(pit)<.26,L=this.landed={v,t:this.airT,far:Math.hypot(this.pos[0]-K.x,this.pos[2]-K.z),top:K.top,roll:K.roll,spin:K.spin,flip:K.flip,nose:clamp(-pit/.5,-1,1),side:clamp(rol/.7,-1,1),how:up<.1?'roof':up<.72?'side':flat?'clean':Math.abs(pit)>Math.abs(rol)?pit<0?'nose':'tail':'two wheels'};if(this.set.road)return; // the springs, the tyres and the bodywork have already dealt with it

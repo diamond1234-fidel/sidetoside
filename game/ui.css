@@ -87,3 +87,5 @@ body:has(.over:not([hidden])) #menu{pointer-events:none}
 
 /* Combo, under the health bar */
 #combo{position:relative;display:inline-flex;align-items:baseline;gap:8px;margin-top:8px;padding:4px 10px 8px;border-radius:8px;background:var(--glass);color:#fff;font:600 15px/1.2 Barlow,system-ui,sans-serif;white-space:nowrap}#combo[hidden]{display:none}#combo b{font-size:20px;font-weight:700;color:#ffc933}#combo.bad{background:var(--go)}#combo i{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:#ffffff38;overflow:hidden}#combo u{display:block;height:100%;background:#ffc933;transform-origin:left;transform:scaleX(0)}
+
+#brand .ver{display:block;margin-top:4px;font-size:13px;opacity:.75}#t-options+.ver{text-align:center}body.contest #chip{top:calc(var(--t) + 104px)}body:has(#note:not(:empty)) #chip{visibility:hidden}
