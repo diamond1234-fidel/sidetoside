@@ -8,7 +8,7 @@ export const POWERS={
  wave:{name:'Barge',c:'#b46bff',say:'Throws back everyone near you'},
  trap:{name:'Mine',c:'#ff7a1a',say:'Leave it behind you'},
  surge:{name:'Nitro rush',c:'#ffb020',say:'A burst of speed'},
- shield:{name:'Shield',c:'#3fe0b8',say:'Blocks everything for a few seconds'},
+ shield:{name:'Shield',c:'#3fe0b8',say:'Blocks power-ups and crashes for a few seconds'},
  mend:{name:'Repair',c:'#7dff6a',say:'Fixes the car and gives health back'}};
 // Everything that decides how strong they are. Metres, seconds, metres a second; health goes from 0 to 100.
 // hurt: health it takes. slow: what is left of the car's speed. chance: how often it lies on the road, against the others
@@ -116,7 +116,7 @@ export class Powers{
   const S=CONF.storm;this.storms=this.storms.filter(q=>T-q.T<S.life);for(const q of this.storms){if(T<q.T)continue;const p=q.p||(q.p=this.at(q.s,q.off)),y=X.y(p[0],p[1]);q.hit=Math.max(0,q.hit-dt*2.5);if(!view||Math.hypot(p[0]-view.x,p[1]-view.z)<420)X.dome(p[0],y,p[1],S.radius,{in:T-q.T,out:q.T+S.life-T},q.hit);
    for(const o of cars){const g=this.span(o.s,q.s);if(o.high<4&&(Math.hypot(p[0]-o.x,p[1]-o.z)<S.radius||Math.abs(q.off-o.off)<S.radius*.8&&g<0&&g>-o.v*dt*1.5))if(this.strike(o,'storm',q.e,null,1,q.n))q.hit=1}}
   X.end();
-  if(me){const l=this.shieldT-T;F.shield('me',[me.x,me.y,me.z,me.a],l>0,l);if(this.was>0&&l<=0)this.sound('unshield',.8);this.was=l}}
+  if(me){const l=this.shieldT-T;F.shield('me',[me.x,me.y,me.z,me.a,...(this.api.shape?.()||[])],l>0&&T>0,l);if(this.was>0&&l<=0)this.sound('unshield',.8);this.was=l}}
  // What is coming for this player: {kind, d metres, back}
  threat(){const me=this.api.me();if(!me)return null;const T=this.api.T();let w=null;for(const b of this.shots)if(!b.gone&&b.e.id!==me.id&&(b.e.g===me.id||b.back&&Math.abs(b.off-me.off)<3)){const d=this.span(b.s,me.s)*Math.sign(b.v);if(d>0&&d<260&&(!w||d<w.d))w={kind:b.kind,d,back:b.v>0}}
   if(!w)for(const q of this.storms){const d=this.span(me.s,q.s);if(T-q.T<CONF.storm.life-.3&&d>0&&d<Math.max(90,me.v*2.4)&&(!w||d<w.d))w={kind:'storm',d,back:false}}

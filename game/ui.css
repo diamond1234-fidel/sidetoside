@@ -84,3 +84,6 @@ body:has(.over:not([hidden])) #menu{pointer-events:none}
 
 /* On a computer: numbers in the corner, so nothing covers the car */
 @media(min-width:900px){body:not(.touch) #speed{left:auto!important;right:calc(var(--r) + 46px)!important;bottom:calc(var(--b) + 10px)!important;transform:none!important}body:not(.touch) #slot{left:calc(var(--l) + 10px)!important;bottom:calc(var(--b) + 14px)!important;transform:none!important;flex-wrap:wrap;max-width:44vw}}
+
+/* Combo, under the health bar */
+#combo{position:relative;display:inline-flex;align-items:baseline;gap:8px;margin-top:8px;padding:4px 10px 8px;border-radius:8px;background:var(--glass);color:#fff;font:600 15px/1.2 Barlow,system-ui,sans-serif;white-space:nowrap}#combo[hidden]{display:none}#combo b{font-size:20px;font-weight:700;color:#ffc933}#combo.bad{background:var(--go)}#combo i{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:#ffffff38;overflow:hidden}#combo u{display:block;height:100%;background:#ffc933;transform-origin:left;transform:scaleX(0)}
