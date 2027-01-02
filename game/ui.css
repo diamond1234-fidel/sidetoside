@@ -81,3 +81,6 @@ body:has(.over:not([hidden])) #menu{pointer-events:none}
 @media(orientation:landscape){.arrows:not(.autogas) :is(#al,#ar):not(.moved){--sw:clamp(92px,15vw,140px);width:var(--sw);height:clamp(92px,30vh,128px)}.arrows:not(.autogas) #ar:not(.moved){left:calc(var(--l) + var(--sw) + 10px)}.arrows:not(.autogas) #touch>#nos:not(.moved){left:var(--l);width:calc(2*clamp(92px,15vw,140px) + 10px);bottom:calc(var(--b) + clamp(92px,30vh,128px) + 10px)}}
 @media(orientation:portrait){.touch #speed{top:calc(var(--t) + 148px)!important}}
 @media(orientation:landscape) and (max-height:420px){.card.over{padding:14px 18px!important}#howpic{height:104px;margin-bottom:8px}#howt{font-size:16px;margin-bottom:8px}#pause .two.tight{grid-template-columns:repeat(4,1fr)}}
+
+/* On a computer: numbers in the corner, so nothing covers the car */
+@media(min-width:900px){body:not(.touch) #speed{left:auto!important;right:calc(var(--r) + 46px)!important;bottom:calc(var(--b) + 10px)!important;transform:none!important}body:not(.touch) #slot{left:calc(var(--l) + 10px)!important;bottom:calc(var(--b) + 14px)!important;transform:none!important;flex-wrap:wrap;max-width:44vw}}

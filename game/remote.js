@@ -4,9 +4,9 @@ function tag(text){const c=document.createElement('canvas');c.width=256;c.height
 export class Remote{
  // lite: a simpler drawing without dents, for a full field
  constructor(scene,world,info,lite){this.info=info;this.scene=scene;this.lite=lite;const s=this.spec=specOf(info.car,info.real);if(lite)this.view=new LiteView(scene,s,info.color,info.mods);else{this.cage=new Cage({...s.size,rigid:s.mass/1300});this.view=new CarView(scene,info.car,s,info.color,this.cage,info.mods)}
-  const f=new Vehicle(s,world);this.cg=f.cg;this.base=f.corners.map(c=>[c.x,c.y0,c.z]);this.spin=[0,0,0,0];this.view.group.visible=false;this.path=new Rival();this.tag=tag(info.name);this.tag.visible=false;scene.add(this.tag)}
+  const f=new Vehicle(s,world);this.cg=f.cg;this.base=f.corners.map(c=>[c.x,c.y0,c.z]);this.spin=[0,0,0,0];this.view.group.visible=false;this.path=new Rival(this.cg[1]);this.tag=tag(info.name);this.tag.visible=false;scene.add(this.tag)}
  push(d,now){this.path.push(d,now)}
- restart(){const k=this.path.track;this.path=new Rival();this.path.on(k);this.dk='';this.away=false;this.pv=this.fw=this.acc=null;if(!this.lite)this.view.dent(new Float32Array(this.cage.nodes.length*3))}
+ restart(){const k=this.path.track;this.path=new Rival(this.cg[1]);this.path.on(k);this.dk='';this.away=false;this.pv=this.fw=this.acc=null;if(!this.lite)this.view.dent(new Float32Array(this.cage.nodes.length*3))}
  dent(a){if(Array.isArray(a)){const k=a.length+':'+a.reduce((s,x)=>s+Math.abs(x),0);if(k===this.dk)return;this.dk=k}if(!this.lite&&Array.isArray(a)&&a.length===this.cage.nodes.length*3&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<3000))this.view.dent(new Float32Array(a.map(x=>x/1000)))}
  // Where the car is right now. Messages arrive a moment late, so carry it forward by that moment, using its speed, turn
  // and acceleration. Without this, every player would see themselves ahead

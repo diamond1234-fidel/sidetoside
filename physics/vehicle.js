@@ -56,6 +56,8 @@ export class Vehicle{
   // Air
   const rh=[0,1].map(a=>{const z=a?this.zf-s.wb:this.zf;return(s.size.y0||.12)+(s.height||0)-(this.corners[a*2].q+this.corners[a*2+1].q)/2}),wd=W.wind,gust=wd?1+.3*Math.sin(this.clock*1.7)*Math.sin(this.clock*.53+1):0,air=wd?[this.vel[0]-wd[0]*gust,this.vel[1],this.vel[2]-wd[1]*gust]:this.vel,la=wd?toBody(A,air):this.local,ae=this.aero.step(la[2],la[0],rh);
   if(ae.V>.5){const hd=norm(air);push(scale(hd,-ae.drag),scale(U,this.aero.height-cg[1]));push(scale(U,-ae.front),scale(Fz_,this.zf-cg[2]));push(scale(U,-ae.rear),scale(Fz_,this.zf-s.wb-cg[2]))}
+  // Nitro and the yellow boost push the car itself, like a small rocket, so they also work where the tyres are already at their limit
+  if(s.road&&!this.rocket&&wheels.some((_,i)=>this.tyres[i].out.Fz>0)){const a=(this.nos?4.6:0)+(this.turbo>0?4.2:0);if(a){const f=norm([Fz_[0],0,Fz_[2]]);F=add(F,scale(f,this.M*a*clamp(1.35-front/110,.25,1)))}}
   // Crash structure and anything that scrapes the ground
   const hit=this.cage.step(dt,{pos:this.pos,A,vel:this.vel,wW,cg,M:this.M,soft:!!s.arcade&&!s.road},W,push);if(this.cage.changed!==this.seen&&hit>=0)this.damage();
   // Body motion. Along its up axis only the sprung mass moves; sideways and ahead, all of it does
@@ -71,9 +73,9 @@ export class Vehicle{
   if(this.sliding){this.slid+=dt;this.charge=(this.charge||0)+dt*clamp(a/(26*RAD),0,1.5);this.loose=a<7*RAD&&!(i.hand>.3)?(this.loose||0)+dt:0;if(v<6||this.loose>.45||a>1.5){this.sliding=0;this.slid=this.charge=0}}
   else if(on>2&&v>9&&(i.hand>.5&&Math.abs(i.turn||i.steer||0)>.12||!this.set.esc&&a>13*RAD&&this.local[2]>5)){this.sliding=Math.sign(a>5*RAD?b:i.turn||i.steer)||1;this.slid=this.charge=this.loose=0}
   this.aids.hold=!!this.sliding||i.hand>.4;
-  const go=i.nitro&&this.tank>.01&&i.throttle>.2&&on>0;this.nos=go?1:0;this.tank=clamp(this.tank+dt*(go?-.3:.03*(i.refill||1)+(this.sliding?.1:0)),0,1);
+  const go=i.nitro&&this.tank>.01&&on>0;this.nos=go?1:0;this.tank=clamp(this.tank+dt*(go?-.3:.03*(i.refill||1)+(this.sliding?.1:0)),0,1);
   const A=this.A,pit=Math.asin(clamp(A[2][1],-1,1)),rol=Math.atan2(A[0][1],A[1][1]);if(this.landT>0)this.landT-=dt;
-  if(!on){this.airT=(this.airT||0)+dt;const K=this.K||(this.K={roll:0,spin:0,flip:0,x:this.pos[0],z:this.pos[2],down:0,top:0,v});K.roll+=this.om[2]*dt;K.spin+=this.om[1]*dt;K.flip+=this.om[0]*dt;K.top=Math.max(K.top,this.pos[1]-this.cg[1]-this.world.shape(this.pos[0],this.pos[2]));K.down=Math.max(K.down,-this.vel[1]);if(A[1][1]<.45&&this.hit>this.M*25&&!K.roof){K.roof=true;this.touch(K,A[1][1],pit,rol)}}
+  if(!on){this.airT=(this.airT||0)+dt;const K=this.K||(this.K={roll:0,spin:0,flip:0,x:this.pos[0],z:this.pos[2],down:0,top:0,v});K.roll+=this.om[2]*dt;K.spin+=this.om[1]*dt;K.flip+=this.om[0]*dt;K.top=Math.max(K.top,this.pos[1]-this.cg[1]-this.world.shape(this.pos[0],this.pos[2]));K.down=Math.max(K.down,-this.vel[1]);const u=i.turn||0,stunt=i.hand>.5&&Math.abs(u)>.2;if(stunt)this.om=[this.om[0],this.om[1],this.om[2]+clamp(-Math.sign(u)*7.4-this.om[2],-1,1)*dt*19];else if(!K.roof&&this.airT>.05){if(i.brake>.3&&K.t>.6)this.om=[this.om[0]+dt*2.2*i.brake,this.om[1],this.om[2]];else this.settleAir(dt,K,pit,rol,this.free>0?.35:1)}if(A[1][1]<.45&&this.hit>this.M*25&&!K.roof){K.roof=true;this.touch(K,A[1][1],pit,rol)}}
   else if(this.K){const K=this.K;if(this.airT>.16&&!K.roof)this.touch(K,A[1][1],pit,rol);this.K=null;this.airT=0}else this.airT=0}
  // Arcade handling. The tyres, engine and suspension still run underneath, but the car turns the way you ask and never spins.
  // turn: -1 to 1, left +. The Drift button while turning starts a drift. The brake only brakes; steer the other way to end it
@@ -85,9 +87,9 @@ export class Vehicle{
   const h=Math.atan2(this.A[2][0],this.A[2][2]),d=Math.atan2(this.vel[0],this.vel[2]),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),b=wrap(h-d),grip=this.wheels[0].gr.s.mu*(this.wheels[0].gr.water>.3?.85:1);
   // Drifting: tap Drift in a turn and the tail swings out. Steering in tightens the slide, easing off opens it, and letting the wheel
   // go or steering the other way ends it. The longer the slide, the bigger the shove when it ends
-  if(!this.sliding&&v>12&&Math.abs(u)>.22&&i.hand>.5){this.sliding=Math.sign(u);this.slid=this.charge=this.loose=0;this.aw=(this.aw??this.yaw)+this.sliding*1.5}
-  if(this.sliding){const us=u*this.sliding;this.slid+=dt;this.loose=us<.12?(this.loose||0)+dt:0;this.charge=(this.charge||0)+dt*clamp(Math.abs(b)/(26*RAD),0,1.5);if(v<8||this.slid>.3&&(us<-.4||this.loose>.32||Math.abs(b)<4*RAD&&this.slid>.7)){const q=this.charge;this.tier=q>3.4?3:q>1.9?2:q>.85?1:0;if(this.tier&&v>14){this.turbo=Math.max(this.turbo||0,[0,.55,1,1.7][this.tier]);this.kick=this.tier}this.sliding=0;this.slid=this.charge=0}}else this.slid=0;
-  const s=this.sliding;const road=!s&&this.set.road&&!this.fly&&!this.rocket,hold=29*grip*Math.sqrt(1-Math.min(.5,(i.brake*.62)**2)),stiff=road?4.3:6;let want;const most=Math.min(v/8.5,(s?30:road?20:24)*grip/v,1.45);want=(s?clamp(b*1.8,-31*grip/v,31*grip/v)+clamp(s*(this.loose>0?Math.max(0,1-this.loose*3.4):1)*(28+17*clamp(u*s,-.6,1))*RAD-b,-.6,.6)*5.2:u*most)+(i.follow||0)*v;if(road){ // Road feel: the tyres share their grip between turning and braking, and ask too much and the car runs wide
+  if(!this.sliding&&v>12&&Math.abs(u)>.22&&i.hand>.5){this.sliding=Math.sign(u);this.slid=this.charge=this.loose=0;this.aw=(this.aw??this.yaw)+this.sliding*.5}
+  if(this.sliding){const us=u*this.sliding;this.slid+=dt;this.loose=us<.12?(this.loose||0)+dt:0;this.charge=(this.charge||0)+dt*clamp(Math.abs(b)/(26*RAD),0,1.5);if(v<8||this.slid>.3&&(us<-.4||this.loose>.12||Math.abs(b)<4*RAD&&this.slid>.7)){const q=this.charge;this.tier=q>3.4?3:q>1.9?2:q>.85?1:0;if(this.tier&&v>14&&this.charge>.0){this.turbo=Math.max(this.turbo||0,[0,.55,1,1.7][this.tier]);this.kick=this.tier}this.sliding=0;this.slid=this.charge=0}}else this.slid=0;
+  const s=this.sliding;const road=!s&&this.set.road&&!this.fly&&!this.rocket,hold=29*grip*Math.sqrt(1-Math.min(.5,(i.brake*.62)**2)),stiff=road?4.3:6;let want;const most=Math.min(v/8.5,(s?30:road?20:24)*grip/v,1.45);want=(s?clamp(b*1.8*Math.min(1,.42+this.slid*.55),-31*grip/v,31*grip/v)+clamp(s*(this.loose>0?Math.max(0,1-this.loose*3.4):1)*(28+17*clamp(u*s,-.6,1))*Math.min(1,.34+this.slid*.62)*RAD-b,-.6,.6)*5.2:u*most)+(i.follow||0)*v;if(road){ // Road feel: the tyres share their grip between turning and braking, and ask too much and the car runs wide
     const top=hold/v;this.wide=Math.max(0,Math.abs(want)/top-1);if(this.wide>0){const f=1-Math.min(.5,this.wide)*dt*.22;this.vel=[this.vel[0]*f,this.vel[1],this.vel[2]*f]}want=clamp(want,-top,top)}else this.wide=0;if(this.scrape>0){const e=wrap(this.wallh-h);if(Math.abs(e)<1.5&&e*want<=0||Math.abs(e)>.15)want=clamp(e*5,-2.2,2.2)}
   if(!(this.free>0)){this.aw=(this.aw??this.yaw)+clamp(want-(this.aw??this.yaw),-(s?7:this.scrape>0?20:stiff)*dt,(s?7:this.scrape>0?20:stiff)*dt);this.om=[this.om[0]*(1-dt*2),this.aw,this.om[2]*(1-dt*2)]}else this.aw=this.yaw;
   // Swing the direction of travel towards the nose, quickly when gripping and slowly when drifting
@@ -100,6 +102,13 @@ export class Vehicle{
   if(!s&&i.brake>.05&&v>.25&&this.local[2]>.2){const need=(road?14:16.5)*Math.min(1.1,grip)*i.brake;this.stop=(this.stop||0)+(clamp(need+got,0,need)-(this.stop||0))*Math.min(1,dt*(road?9:14));const f=Math.max(0,1-this.stop*dt/v);this.vel=[this.vel[0]*f,this.vel[1],this.vel[2]*f]}else this.stop=0;
   this.v0=Math.hypot(this.vel[0],this.vel[2]);
   this.measure()}
+ // Landing help. It looks ahead: where will the car come down, when, and how does the ground lie there? Then it turns the car gently so that
+ // it meets that ground on four wheels just in time. A long flight is corrected slowly, a short one quickly, a heavy car less hard.
+ // It only turns the car. Height, speed and the force of the landing stay what they are
+ settleAir(dt,K,pit,rol,k=1){if(!(K.look>0)){K.look=.02;const X=this.world,[x,y,z]=this.pos,[vx,vy,vz]=this.vel,low=this.cg[1]+.02;let t=.04;for(;t<3.5;t+=.05)if(y+vy*t-4.905*t*t-low<=X.shape(x+vx*t,z+vz*t))break;const px=x+vx*t,pz=z+vz*t,F=this.A[2],L=Math.hypot(F[0],F[2])||1,f=[F[0]/L,F[2]/L],h=(a,b)=>X.shape(px+f[0]*a+f[1]*b,pz+f[1]*a-f[0]*b);
+   K.t=t;K.pit=clamp(Math.atan((h(1.4,0)-h(-1.4,0))/2.8),-.5,.5);K.rol=clamp(Math.atan((h(0,.8)-h(0,-.8))/1.6),-.4,.4)}K.look-=dt;K.t=Math.max(.03,K.t-dt);
+  const T=Math.max(.14,K.t*.6),m=k*clamp(1500/this.M,.6,1.25),top=(5+9*clamp(.5/T,0,2.5))*m,go=(err,now)=>clamp((clamp(err/T,-5.5,5.5)-now)*11*m,-top,top)*dt,h=Math.atan2(this.A[2][0],this.A[2][2]),d=Math.atan2(this.vel[0],this.vel[2]),b=Math.atan2(Math.sin(d-h),Math.cos(d-h));
+  const[a,y,c]=this.om;this.om=[a+go(pit-K.pit,a),y+(Math.abs(b)<1.2&&this.speed>6?go(b*.7,y)*.5:0),c+go(-(rol-K.rol),c)]}
  // In the air. The car keeps the spin it left the ramp with. A level take-off is steadied a little, so an ordinary jump lands on its
  // wheels; a twisted or spinning one is not. Steering turns it slowly, Drift with steering rolls it, and the brake drops the nose.
  // K: this flight. landed: how it came down, for the camera, the sound and the stunt score
@@ -107,9 +116,7 @@ export class Vehicle{
   if(!on){this.airT=(this.airT||0)+dt;let K=this.K;if(!K)K=this.K={roll:0,spin:0,flip:0,x:this.pos[0],z:this.pos[2],down:0,top:0,v:this.speed,level:Math.abs(rol)<.4&&Math.abs(this.om[2])<.55&&!(this.free>0)};
    if(this.airT<.1)return;let[a,b,c]=this.om;const e=Math.exp(-dt*(K.level?1.6:.18)),roll=i.hand>.5&&Math.abs(u)>.2,busy=roll||Math.abs(K.roll)>.9;if(roll)K.level=false;
    a*=e;b*=Math.exp(-dt*(K.level?1.2:.18));c*=e;if(roll)c+=clamp(-Math.sign(u)*7.4-c,-1,1)*dt*19;else if(!busy)b+=clamp(u*1.5-b,-1,1)*Math.abs(u)*dt*3.2;if(i.brake>.3)a+=dt*2.2*i.brake;
-   const want=clamp(this.vel[1]/Math.max(12,this.speed),-.28,.2);if(K.level&&!(i.brake>.3)){a+=((pit-want)*18-a*4)*dt;c+=(-rol*13-c*3.2)*dt}
-   else if(!roll&&Math.abs(rol)<.75&&this.vel[1]<0&&g<-this.vel[1]*.4+.6){c+=(-rol*9-c*4)*dt;a+=((pit-want)*6-a*3)*dt} // nearly upright and nearly down: it settles
-   this.om=[a,b,c];K.roll+=c*dt;K.spin+=b*dt;K.flip+=a*dt;K.top=Math.max(K.top,g);K.down=Math.max(K.down,-this.vel[1]);
+   const want=clamp(this.vel[1]/Math.max(12,this.speed),-.28,.2);this.om=[a,b,c];if(!roll&&!K.roof&&!(i.brake>.3&&K.t>.6)){this.settleAir(dt,K,pit,rol,this.free>0?.35:1);[a,b,c]=this.om}K.roll+=c*dt;K.spin+=b*dt;K.flip+=a*dt;K.top=Math.max(K.top,g);K.down=Math.max(K.down,-this.vel[1]);
    // The springs can take a flat landing, up to a point. Anything else lands as hard as it falls
    if(g<1.2&&this.vel[1]<-4.2&&A[1][1]>.94&&Math.abs(pit)<.3)this.vel=[this.vel[0],this.vel[1]+(-4.2-this.vel[1])*Math.min(1,dt*16),this.vel[2]];
    if(A[1][1]<.45&&this.hit>this.M*25&&!K.roof){K.roof=true;this.touch(K,A[1][1],pit,rol)}}
@@ -123,7 +130,7 @@ export class Vehicle{
  // Engine to wheels. Each coupling passes whatever torque makes both sides match, up to what it can hold
  driveline(dt,T,v){const e=this.engine,b=this.box,s=this.set,inp=this.input,w=this.w,I=this.iw,sh=this.share;
   const pads=this.aids.step(dt,this);let pedal=inp.throttle*this.aids.cut;if(s.vmax&&v>s.vmax-.6&&!this.nos&&!(this.turbo>0))pedal*=clamp((s.vmax+.1-v)*1.6,0,1);if(b.next!==null&&b.mode!=='clutch'){const r=Math.abs(v/b.Rw*(b.next>0?b.gears[b.next-1]*b.final:0));pedal=b.next<b.gear&&r>e.w?.7:0}
-  b.wheel=w[0]*sh[0]+w[1]*sh[1]+w[2]*sh[2]+w[3]*sh[3];const Te0=e.step(dt,pedal),Te=s.road&&Te0>0?Te0*(1+(this.nos?.5:0)+(this.turbo>0?.45:0)):Te0,cap=b.step(dt,e,this.local[2],inp.clutch,inp.throttle,inp.brake),R=b.ratio;
+  b.wheel=w[0]*sh[0]+w[1]*sh[1]+w[2]*sh[2]+w[3]*sh[3];const Te0=e.step(dt,pedal),Te=s.road&&Te0>0?Te0*(1+(this.nos?.3:0)+(this.turbo>0?.28:0)):Te0,cap=b.step(dt,e,this.local[2],inp.clutch,inp.throttle,inp.brake),R=b.ratio;
   const Tt=this.tyres.map((t,i)=>-t.out.Fx*(t.R-t.out.defl)),W=w.map((x,i)=>x+Tt[i]/I[i]*dt);let we=e.w+Te/e.inertia*dt,Tc=0;
   // With traction control, engine braking is held below what the driven tyres can take, as modern cars do
   if(cap>0&&R){const win=R*(W[0]*sh[0]+W[1]*sh[1]+W[2]*sh[2]+W[3]*sh[3]),inv=1/e.inertia+R*R*(sh[0]**2/I[0]+sh[1]**2/I[1]+sh[2]**2/I[2]+sh[3]**2/I[3]);Tc=clamp((we-win)/(inv*dt),s.road&&this.aids.tc?-Math.min(cap,this.M*1.3*this.tyres[2].R/Math.abs(R)):-cap,cap);b.slip=we-win}

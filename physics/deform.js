@@ -15,8 +15,8 @@ export class Cage{
   const c=Math.cos(w.a||0),s=Math.sin(w.a||0),a=x*c-z*s,b=x*s+z*c,pa=w.hx+r-Math.abs(a),pb=w.hz+r-Math.abs(b);if(pa<=0||pb<=0)return null;
   if(pa<pb){const g=Math.sign(a)||1;return[pa,[g*c,0,-g*s]]}const g=Math.sign(b)||1;return[pb,[g*s,0,g*c]]}
  // Adds contact forces on the body through push(force, arm). b: {pos,A,vel,wW,cg}
- step(dt,b,world,push){this.peak*=Math.exp(-dt*2);const K=2.6e6,R=.07,reach=6;const near=[];for(const w of world.walls){const r=(w.r||Math.hypot(w.hx,w.hz))+reach;if((w.x-b.pos[0])**2+(w.z-b.pos[2])**2<r*r)near.push(w)}
-  if(world.other)for(const w of world.other){const r=Math.hypot(w.hx,w.hz)+3.4;if((w.x-b.pos[0])**2+(w.z-b.pos[2])**2<r*r)near.push(w)}const edge=world.edge&&!b.soft?world.edge(b.pos,4):false;const low=b.A[1][1]<.86||b.pos[1]-world.shape(b.pos[0],b.pos[2])<b.cg[1]-.05;if(!near.length&&!low&&!edge)return 0;let total=0,moved=false;const forces=[];
+ step(dt,b,world,push){this.solid=0;this.peak*=Math.exp(-dt*2);const K=2.6e6,R=.07,reach=6;const near=[];for(const w of world.walls){const r=(w.r||Math.hypot(w.hx,w.hz))+reach;if((w.x-b.pos[0])**2+(w.z-b.pos[2])**2<r*r)near.push(w)}
+  if(world.other)for(const w of world.other){const r=Math.hypot(w.hx,w.hz)+3.4;if((w.x-b.pos[0])**2+(w.z-b.pos[2])**2<r*r)near.push(w)}const edge=world.edge&&!b.soft?world.edge(b.pos,4):false;const low=b.A[1][1]<.86||b.pos[1]-world.shape(b.pos[0],b.pos[2])<b.cg[1]-.05;if(!near.length&&!low&&!edge)return 0;let total=0,moved=false;this.solid=0;const forces=[];
   for(const n of this.nodes){n.f=0;const r=toWorld(b.A,[n.p[0]+n.d[0]-b.cg[0],n.p[1]+n.d[1]-b.cg[1],n.p[2]+n.d[2]-b.cg[2]]),P=add(b.pos,r);let hit=null,mu=.38,wv=null;
    for(const w of near){const h=Cage.probe(w,P,R);if(h&&(!hit||h[0]>hit[0])){hit=h;wv=w.v||null}}
    if(edge){const h=world.barrier(P,R);if(h&&(!hit||h[0]>hit[0])){hit=h;wv=null;mu=.3}}
@@ -25,7 +25,7 @@ export class Cage{
    let F=K*pen;const Y=(wv?.6:1)*n.yield*(1-.3*Math.min(1,n.crush/.5))+n.hard*n.crush+clamp((n.crush-.75)*1.2e6,0,120000);     // softened by damage, then packing solid
    if(F>Y){const go=Math.min(pen-Y/K,.05),m=toBody(b.A,scale(nn,go));n.d=add(n.d,m);const D=len(n.d);if(D>.85)n.d=scale(n.d,.85/D);n.crush=Math.min(1.5,n.crush+go);this.energy+=Y*go;F=Y;moved=true}if(vn>0)F*=.55*clamp(1-vn/2.5,0,1); // crushed metal barely springs back, so a hit can never throw a car out faster than it came in
    
-   const vt=add(v,nn,-vn),s=len(vt),Ff=mu*F*Math.min(1,s/.25),f=add(scale(nn,F),vt,s>1e-6?-Ff/s:0);n.f=F;total+=F;forces.push([f,r])}
+   const vt=add(v,nn,-vn),s=len(vt),Ff=mu*F*Math.min(1,s/.25),f=add(scale(nn,F),vt,s>1e-6?-Ff/s:0);n.f=F;total+=F;if(nn[1]<.6)this.solid+=F;forces.push([f,r])}
   // Structure can't pass on more than about 90 g, however deep two bodies meet
   const top=90*9.81*(b.M||1300),k=total>top?top/total:1;total*=k;for(const[f,r]of forces)push(k<1?scale(f,k):f,r);
   if(moved){ // neighbours are dragged along once a link stretches or folds past its limit

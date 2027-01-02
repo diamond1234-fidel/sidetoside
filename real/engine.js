@@ -6658,7 +6658,7 @@ void main(){
   uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality;
   uniform vec3 lightUV;
   uniform vec4 heat;
-  uniform vec4 stream; // where the road streams from, how hard, and how much nitro
+  uniform float amber;uniform vec4 stream; // where the road streams from, how hard, and how much nitro
   uniform vec4 aperture;
   float noise(vec2 p){return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));}
   float lum(vec3 c){return dot(c,vec3(.31,.565,.125));}
@@ -6937,15 +6937,15 @@ void main(){
           vec2 o=v*.012*n*e;m.r=mix(m.r,texture2D(accumulated,uv-o*2.).r,.35*n);m.b=mix(m.b,texture2D(accumulated,uv+o).b,.35*n);
           float l=lum(m),f=noise(vec2(floor(g*46.),floor(elapsed*24.))),f2=noise(vec2(floor(g*19.+3.),floor(elapsed*17.)));
           float ray=smoothstep(.72,1.,f)*.55+smoothstep(.8,1.,f2)*.4;
-          m=mix(m,m*vec3(.32,.78,1.55)+vec3(.0,.05,.16)*(.25+l),n*.85*e);
-          m+=vec3(.08,.4,1.)*ray*n*smoothstep(.32,.9,r)*(.3+.6*l);
+          m=mix(m,m*mix(vec3(.32,.78,1.55),vec3(1.5,1.06,.2),amber)+mix(vec3(.0,.05,.16),vec3(.16,.09,.0),amber)*(.25+l),n*.85*e);
+          m+=mix(vec3(.08,.4,1.),vec3(1.,.68,.06),amber)*ray*n*smoothstep(.32,.9,r)*(.3+.6*l);
         }
         c+=(m-at)*e;
       }
     }
     gl_FragColor=vec4(c,1.);
   }
-`;function Tt(){return new f1.WebGLRenderTarget(1,1,{depthBuffer:!1,stencilBuffer:!1})}var Ze=class{constructor(t,n){this.previous=Tt(),this.current=Tt(),this.localAir=Tt(),this.previousAir=Tt(),this.light=Tt(),this.scatter=Tt(),this.projection=new h0,this.oldVP=new h0,this.skyRay=new h0,this.oldBody=new h0,this.tmp=new h0,this.valid=!1,this.cycle=0;let r=a=>({value:a});this.u={mainColor:r(t.texture),zBuffer:r(t.depthTexture),accumulated:r(this.previous.texture),px:r(new tt),displayPixel:r(new tt),jitter:r(new f1.Vector4(0,0,0,0)),smallPixel:r(new tt),worldFlow:r(new h0),bodyFlow:r(new h0),skyFlow:r(new h0),localAir:r(this.localAir.texture),previousAir:r(this.previousAir.texture),airPixel:r(new tt),clipNear:r(.2),clipFar:r(6600),viewExtent:r(new tt),lightView:r(new P4),viewToLight:r(new h0),shadeDepth:n.shadeDepth,shadeLast:n.shadeLast,shadeHistory:n.shadeHistory,viewToPreviousLight:r(new h0),weatherRain:n.rainCloud,framePhase:r(0),airQuality:r(1),viewShift:r(new tt),canopySample:n.canopySample??r(new tt),bright:r(this.light.texture),veil:r(this.scatter.texture),dusk:n.dusk,elapsed:n.clock,inside:n.under,aperture:r(new f1.Vector4),sampleMix:r(0),carry:r(0),shutter:r(0),woods:n.forest,aspect:r(1),lightUV:r(new P4),heat:r(new f1.Vector4),stream:r(new f1.Vector4(.5,.5,0,0))},this.sun=n.sun.value,this.shadowVP=n.shadeVP.value,this.lastShadowVP=n.shadeLastVP?.value??this.shadowVP,this.camera=new f1.OrthographicCamera(-1,1,1,-1,.1,10);let i=new f1.BufferGeometry;i.setAttribute("position",new f1.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)),this.passes=[F2+gr,xr,yr,`
+`;function Tt(){return new f1.WebGLRenderTarget(1,1,{depthBuffer:!1,stencilBuffer:!1})}var Ze=class{constructor(t,n){this.previous=Tt(),this.current=Tt(),this.localAir=Tt(),this.previousAir=Tt(),this.light=Tt(),this.scatter=Tt(),this.projection=new h0,this.oldVP=new h0,this.skyRay=new h0,this.oldBody=new h0,this.tmp=new h0,this.valid=!1,this.cycle=0;let r=a=>({value:a});this.u={mainColor:r(t.texture),zBuffer:r(t.depthTexture),accumulated:r(this.previous.texture),px:r(new tt),displayPixel:r(new tt),jitter:r(new f1.Vector4(0,0,0,0)),smallPixel:r(new tt),worldFlow:r(new h0),bodyFlow:r(new h0),skyFlow:r(new h0),localAir:r(this.localAir.texture),previousAir:r(this.previousAir.texture),airPixel:r(new tt),clipNear:r(.2),clipFar:r(6600),viewExtent:r(new tt),lightView:r(new P4),viewToLight:r(new h0),shadeDepth:n.shadeDepth,shadeLast:n.shadeLast,shadeHistory:n.shadeHistory,viewToPreviousLight:r(new h0),weatherRain:n.rainCloud,framePhase:r(0),airQuality:r(1),viewShift:r(new tt),canopySample:n.canopySample??r(new tt),bright:r(this.light.texture),veil:r(this.scatter.texture),dusk:n.dusk,elapsed:n.clock,inside:n.under,aperture:r(new f1.Vector4),sampleMix:r(0),carry:r(0),shutter:r(0),woods:n.forest,aspect:r(1),lightUV:r(new P4),heat:r(new f1.Vector4),amber:r(0),stream:r(new f1.Vector4(.5,.5,0,0))},this.sun=n.sun.value,this.shadowVP=n.shadeVP.value,this.lastShadowVP=n.shadeLastVP?.value??this.shadowVP,this.camera=new f1.OrthographicCamera(-1,1,1,-1,.1,10);let i=new f1.BufferGeometry;i.setAttribute("position",new f1.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)),this.passes=[F2+gr,xr,yr,`
 #ifndef TAPS
 #define TAPS 7
 #endif

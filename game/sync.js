@@ -20,8 +20,8 @@ export class Rival{
  // The road and the height of the ground, so that a guess never leaves them
  on(track){if(this.track===track)return;this.track=track;this.road=roadOf(track);const W=track?.world;this.ground=W?.shape?(x,z)=>W.shape(x,z):null}
  // Put o at the right height: as far above the ground here as it was above the ground there
- level(o,x0,y0,z0,vy=0,dt=0){const g=this.ground;if(!g)return;let h=y0-g(x0,z0);if(!Number.isFinite(h))return;if(h>1.1&&dt)h=Math.max(.45,h+vy*dt-4.9*dt*dt);const y=g(o[1],o[3]);if(Number.isFinite(y))o[2]=y+Math.min(h,30)}
- constructor(){this.b=[];this.delay=130;this.late=[];this.shown=null;this.last=0;this.state='good';this.age=this.ex=this.err=this.trust=0;this.back=0;this.fade=1;this.bang=null;
+ level(o,x0,y0,z0,vy=0,dt=0){const g=this.ground;if(!g)return;let h=y0-g(x0,z0);if(!Number.isFinite(h))return;const k=o[34]|0;if(k&64&&k&32){if(h<1.3)h=clamp(h,this.stand-.16,this.stand+.14)}else if(h>1.1&&dt)h=Math.max(.45,h+vy*dt-4.9*dt*dt);const y=g(o[1],o[3]);if(Number.isFinite(y))o[2]=y+Math.min(h,30)}
+ constructor(stand=.5){this.stand=stand;this.b=[];this.delay=130;this.late=[];this.shown=null;this.last=0;this.state='good';this.age=this.ex=this.err=this.trust=0;this.back=0;this.fade=1;this.bang=null;
   // For the test display: counts since the start, and the gaps between messages
   this.got=this.old=this.lost=0;this.every=40;this.peak=0}
  // d: a message, d[0] its time. now: this device's reading of the shared clock
@@ -40,6 +40,7 @@ export class Rival{
  at(t){const b=this.b;if(!b.length)return null;let i=b.length-1;while(i>0&&b[i][0]>t)i--;const a=b[i],c=b[i+1],o=this.o||(this.o=[]);o.length=a.length;this.ex=0;this.trust=1;
   if(!c||t<a[0]){for(let j=0;j<a.length;j++)o[j]=a[j];if(t>a[0])this.guess(o,b,i,(t-a[0])/1000);return o}
   const T=(c[0]-a[0])/1000,f=clamp((t-a[0])/(c[0]-a[0]),0,1),sg=a[4]*c[4]+a[5]*c[5]+a[6]*c[6]+a[7]*c[7]<0?-1:1;for(let j=0;j<a.length;j++)o[j]=a[j]+(c[j]-a[j])*f;
+  if(a.length>34){const n=f<.5?a:c;o[33]=n[33];o[34]=n[34]}
   if(T<.5){const f2=f*f,f3=f2*f;for(let j=1;j<4;j++)o[j]=(2*f3-3*f2+1)*a[j]+(f3-2*f2+f)*T*a[j+7]+(3*f2-2*f3)*c[j]+(f3-f2)*T*c[j+7]} // follow the speeds as well as the places
   for(let j=4;j<8;j++)o[j]=a[j]*(1-f)+c[j]*f*sg;const m=hyp(o[4],o[5],o[6],o[7])||1;for(let j=4;j<8;j++)o[j]/=m;return o}
  // Carry a car on from its last message: its speed, how it was turning, and whether it was speeding up or braking. The turn and the
@@ -56,6 +57,8 @@ export class Rival{
  // What to draw at the shared time t
  view(t){const dt=clamp((t-this.last)/1000,0,.25);this.last=t;if(this.want){const g=this.want-this.delay;if(g>0)this.delay+=Math.min(dt*TUNE.up,g);else if(g<-12)this.delay+=Math.max(-dt*TUNE.down,g+12)}
   const b=this.b,o=this.at(t-this.delay);if(!o)return null;this.age=(t-b[b.length-1][0])/1000;const quiet=this.age-this.delay/1000;this.state=quiet>TUNE.stale?'stale':this.ex>.02?'guess':'good';
+  // A car whose wheels are on the road is drawn on the road: as high as its springs say, never floating from an old upward speed
+  if((o[34]|0)&64&&(o[34]|0)&32){o[9]=clamp(o[9],-6,6);this.level(o,o[1],o[2],o[3])}
   this.fade+=clamp((quiet>TUNE.roadLimit?.7:1)-this.fade,-dt*2,dt*3);const p=this.shown;
   if(p&&dt>0){ // The step between where it was drawn and where it belongs is taken out bit by bit. Old guesses can never win: they only shrink
    const ex=p[1]+o[8]*dt-o[1],ey=p[2]+o[9]*dt-o[2],ez=p[3]+o[10]*dt-o[3],e=hyp(ex,ey,ez);this.err=e;if(e>this.peak)this.peak=e;
