@@ -1,18 +1,12 @@
 // Soft smoke and small flames. Every one is a flat square that faces the camera, and all of them are drawn together in one go.
 import{T,phone}from'./kit.js';
+// The cloudy pattern, worked out once and kept as a small picture. Reading it is many times cheaper than working it out for every dot of smoke
+const soft=()=>{const S=256,P=16,h=(x,y,m)=>{x=((x%m)+m)%m;y=((y%m)+m)%m;const v=Math.sin(x*12.9+y*78.2+m)*43758.5;return v-Math.floor(v)},n=(x,y,m)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=h(i,j,m),b=h(i+1,j,m),c=h(i,j+1,m),d=h(i+1,j+1,m);return(a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v},D=new Uint8Array(S*S*4);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const u=x/S*P,v=y/S*P,k=255*(.55*n(u,v,16)+.3*n(u*2+3,v*2+3,32)+.15*n(u*4+9,v*4+9,64));const o=(y*S+x)*4;D[o]=D[o+1]=D[o+2]=k;D[o+3]=255}const t=new T.DataTexture(D,S,S);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t};
 export class Clouds{
  constructor(scene){const N=this.N=phone?110:260;this.q=Array.from({length:N},()=>({t:1,life:0}));this.i=0;const g=this.g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,-1,1,0,1,1,0]),3));g.setIndex([0,1,2,2,1,3]);const at=(n,k)=>{const a=new T.InstancedBufferAttribute(new Float32Array(N*k),k);a.setUsage(T.DynamicDrawUsage);g.setAttribute(n,a);return a};this.P=at('iP',4);this.Q=at('iQ',4);this.C=at('iC',4);g.instanceCount=0;
-  this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,toneMapped:false,premultipliedAlpha:true,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{},defines:phone?{LESS:1}:{},vertexShader:`attribute vec4 iP,iQ,iC;varying vec2 u;varying vec4 q,c;void main(){u=position.xy;q=iQ;c=iC;float a=iQ.z*6.283+iQ.x*(iQ.z-.5)*1.6;if(iC.w>.5&&iC.w<1.5)a=0.;vec2 r=mat2(cos(a),sin(a),-sin(a),cos(a))*u;if(iC.w>.5&&iC.w<1.5)r=vec2(u.x*.7+(iQ.z-.5)*.25*(u.y+1.),u.y*1.15+.55);vec4 m=modelViewMatrix*vec4(iP.xyz,1.);m.xy+=r*iP.w;q.y*=smoothstep(1.8,6.5,-m.z-iP.w*.3);m.z+=iP.w*.35;gl_Position=projectionMatrix*m;}`,
+  this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,toneMapped:false,premultipliedAlpha:true,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{N:{value:soft()}},vertexShader:`attribute vec4 iP,iQ,iC;varying vec2 u;varying vec4 q,c;void main(){u=position.xy;q=iQ;c=iC;float a=iQ.z*6.283+iQ.x*(iQ.z-.5)*1.6;if(iC.w>.5&&iC.w<1.5)a=0.;vec2 r=mat2(cos(a),sin(a),-sin(a),cos(a))*u;if(iC.w>.5&&iC.w<1.5)r=vec2(u.x*.7+(iQ.z-.5)*.25*(u.y+1.),u.y*1.15+.55);vec4 m=modelViewMatrix*vec4(iP.xyz,1.);m.xy+=r*iP.w;q.y*=smoothstep(1.8,6.5,-m.z-iP.w*.3);m.z+=iP.w*.35;gl_Position=q.y<.012?vec4(2.,2.,2.,1.):projectionMatrix*m;}`,
    fragmentShader:`varying vec2 u;varying vec4 q,c;
-float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float s(vec2 p){float v=.55*n(p)+.3*n(p*2.1+3.7);
-#ifndef LESS
-v+=.15*n(p*4.3+9.1);
-#else
-v+=.075;
-#endif
-return v;}
+uniform sampler2D N;float s(vec2 p){return texture2D(N,p*.0625).r;}
 void main(){float t=q.x,e=q.z*57.;
  if(c.w>1.5){ // burning gas: it rolls outward, white-hot in the middle, then orange, then dark red, and is left as soot
   vec2 p=u*(1.5-.45*t);float w=s(p*1.35+e+vec2(0.,-t*1.5)),w2=s(p*2.9+vec2(w*2.4-e,t*1.1)),d=length(u)*1.04+(w-.5)*.85+(w2-.5)*.5;float a=smoothstep(1.,.3,d);if(a<.01)discard;
@@ -24,6 +18,7 @@ void main(){float t=q.x,e=q.z*57.;
  float w=s(u*1.5+e+vec2(0.,-t*.7)),d=length(u)+(w-.5)*.95;float a=smoothstep(1.,.18,d)*q.y*smoothstep(0.,.06,t)*pow(1.-t,1.35);if(a<.004)discard;float l=.66+.5*(w-.35)+.16*q.w;gl_FragColor=vec4(c.rgb*l*a,a);}`}));this.m.frustumCulled=false;this.m.renderOrder=7;this.m.visible=false;scene.add(this.m);this.s=new T.Color()}
  // o: size, grow, life, op, c, flame, rise, drag
  add(p,v,o){if(this.quiet&&Math.random()<.8)return;const q=this.q[this.i=(this.i+1)%this.N];q.t=0;q.life=o.life;q.p=[p[0],p[1],p[2]];q.v=[v[0],v[1],v[2]];q.s=o.size;q.g=o.grow??3;q.op=o.op;q.e=Math.random();q.f=o.ball?2:o.flame?1:0;q.up=o.rise||0;q.k=o.drag??1.6;const c=this.s.set(o.c||'#dcdad6');q.c=[c.r,c.g,c.b]}
- update(dt){let n=0;const P=this.P.array,Q=this.Q.array,C=this.C.array;for(const q of this.q){if(q.t>=q.life)continue;q.t+=dt;const k=q.t/q.life,e=Math.exp(-dt*q.k);q.v[0]*=e;q.v[2]*=e;q.v[1]=q.v[1]*e+q.up*dt;for(let j=0;j<3;j++)q.p[j]+=q.v[j]*dt;if(k>=1)continue;const s=q.s*(q.f===1?.75+.5*Math.sin(k*2.6)-.3*k:1+q.g*(1-(1-k)**1.7)),o=n++*4;P.set([q.p[0],q.p[1]+(q.f===1?0:s*.35),q.p[2],s],o);Q.set([k,q.op,q.e,Math.sin(q.e*40)],o);C.set([...q.c,q.f],o)}this.m.visible=n>0;this.g.instanceCount=n;if(n)this.P.needsUpdate=this.Q.needsUpdate=this.C.needsUpdate=true}
+ // cam: how much of the screen is covered by smoke, counted in whole screens. Past the limit it clears faster, and close up it goes first
+ update(dt,cam){let n=0,A=0;const most=(phone?1.5:5)*(this.brisk?.5:1),fast=Math.max(1,Math.min(6,(this.area||0)/most)),hz=cam?1/Math.tan(cam.fov*Math.PI/360):1,cp=cam?.position,asp=cam?.aspect||1.8;const P=this.P.array,Q=this.Q.array,C=this.C.array;for(const q of this.q){if(q.t>=q.life)continue;const wall=q.f===1?1:fast;q.t+=dt*wall;const k=q.t/q.life,e=Math.exp(-dt*q.k);q.v[0]*=e;q.v[2]*=e;q.v[1]=q.v[1]*e+q.up*dt;for(let j=0;j<3;j++)q.p[j]+=q.v[j]*dt;if(k>=1)continue;const s=q.s*(q.f===1?.75+.5*Math.sin(k*2.6)-.3*k:1+q.g*(1-(1-k)**1.7)),o=n++*4;if(cp){const d=Math.hypot(q.p[0]-cp.x,q.p[1]-cp.y,q.p[2]-cp.z),r=Math.min(1.2,s/Math.max(.5,d)*hz);A+=Math.min(1,r*r*.785/asp)}P.set([q.p[0],q.p[1]+(q.f===1?0:s*.35),q.p[2],s],o);Q.set([k,q.op,q.e,Math.sin(q.e*40)],o);C.set([...q.c,q.f],o)}this.area=A;this.m.visible=n>0;this.g.instanceCount=n;if(n)this.P.needsUpdate=this.Q.needsUpdate=this.C.needsUpdate=true}
  clear(){for(const q of this.q)q.t=q.life;this.m.visible=false}
 }

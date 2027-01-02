@@ -78,14 +78,14 @@ export class BotField{
  turn(s){const t=this.track;if(t.kind==='circuit')return t.bend[((Math.round(s/t.step))%t.N+t.N)%t.N];if(t.bends)return t.curve(s);return t.R?-1:0}
  // Power-ups: they pick them up as they pass, and the better drivers choose their moment. Host only
  // What the computer drivers do with what they carry. They see what a player sees: who is close, what is coming, how hurt the car is
- powers(P,T,use){for(const b of this.bots){if(b.r||T<1)continue;b.held=b.held||[];const g=b.held.length<(b.z>.4||this.boss?3:1)?P.grab(b.s,b.off,b.v,T):null;if(g&&(this.boss||Math.random()<.55+.45*b.z)){b.held.push(g.kind);b.wait=Math.max(b.wait||0,T+(this.boss?.1:range(4,.6,b.z)*(.5+Math.random())))}if(!b.held.length||T<(b.wait||0)||b.stun>T)continue;
+ powers(P,T,use){for(const b of this.bots){if(b.r||T<1)continue;b.held=b.held||[];if(T<(b.jam||0))continue;const g=b.held.length<(b.z>.4||this.boss?3:1)?P.grab(b.s,b.off,b.v,T):null;if(g&&(this.boss||Math.random()<.55+.45*b.z)){b.held.push(g.kind);b.wait=Math.max(b.wait||0,T+(this.boss?.1:range(4,.6,b.z)*(.5+Math.random())))}if(!b.held.length||T<(b.wait||0)||b.stun>T)continue;
    const all=P.api.all().filter(o=>o.id!==b.id).map(o=>({id:o.id,off:o.off,v:o.v,d:P.span(b.s,o.s),guard:this.bots.find(q=>q.id===o.id)?.guard>T})),dumb=!this.boss&&b.z<.35;
    // Something is chasing it. The better drivers notice more often, and wait for the right moment: 2 is the last one
    let aimed=0;for(const q of P.bolts)if(q.e.g===b.id&&!q.back){const d=P.span(q.s,b.s);if(d>0&&d<120){if(b.sawK!==q.key){b.sawK=q.key;b.saw=Math.random()<(this.boss?1:.25+b.z*.65)}if(b.saw)aimed=d<30?2:1}}
    const me={s:b.s,off:b.off,v:b.v,nos:b.nos,tank:b.tank,clear:b.clear,held:b.held.length,hp:b.hp??100};
    for(let i=0;i<b.held.length;i++){const k=b.held[i];if(dumb&&!['mend','shield'].includes(k)&&Math.random()<.9)continue;const how=moment(k,me,all,aimed)||(T-(b.used||0)>9+6*(1-b.z)&&(k==='trap'||k==='surge'&&b.clear||b.held.length>2&&k==='shield'));if(!how)continue;const e=P.aim(k,{id:b.id,s:b.s,off:b.off,v:b.v},T,how==='back',how==='front');if(typeof e==='string')continue;
     if(k==='bolt'&&(b.left=(b.left||CONF.bolt.shots)-1)>0)b.wait=T+range(.9,.3,b.z);else{b.held.splice(i,1);b.left=0;b.wait=T+(this.boss?.5:range(7,1.4,b.z)*(.6+Math.random()*.8))}
-    if(k==='surge')b.turbo=T+CONF.surge.time;if(k==='shield')b.guard=T+CONF.shield.time;if(k==='mend'){b.tank=1;b.hp=Math.min(CONF.health.max,(b.hp??100)+CONF.mend.gives)}b.used=T;use(b.id,e);break}}}
+    if(k==='surge')b.turbo=T+CONF.surge.time;if(k==='blink'){b.s+=CONF.blink.far;if(b.p)b.p.s+=CONF.blink.far}if(k==='shield')b.guard=T+CONF.shield.time;if(k==='mend'){b.tank=1;b.hp=Math.min(CONF.health.max,(b.hp??100)+CONF.mend.gives)}b.used=T;use(b.id,e);break}}}
  // Bumped by a player's car. x and z: the change of speed it gets. Returns what that is along the road and across it
  way(b){const t=this.track;if(t.kind==='circuit')return t.ang[((Math.round(b.s/t.step))%t.N+t.N)%t.N];return t.point?t.point(b.s,0)[2]:0}
  nudge(id,x,z){const b=this.bots.find(q=>q.id===id);if(!b||b.r)return null;const h=this.way(b),S=Math.sin(h),C=Math.cos(h),a=x*S+z*C,o=x*C-z*S;this.push(id,a,o);return[a,o]}

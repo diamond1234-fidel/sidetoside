@@ -2,7 +2,7 @@
 // Vercel closes every line after five minutes, so well before that the game opens a second line and moves over to it without a gap.
 // Vercel can also run several copies of the server, and only one has your room. A line that reaches the wrong copy is dropped and tried again.
 const MOVE=200000,LOOKS=10;
-import*as C from'../config.js';import{cleanCode}from'./net.js';
+import*as C from'../config.js';import{VERSION}from'./version.js';import{cleanCode}from'./net.js';
 const base=()=>String(C.SERVER||'').trim().replace(/\/+$/,'');
 export const hasServer=()=>/^(https?|wss?):\/\/./.test(base())&&!/claude/.test(location.hostname);
 const ws=()=>base().replace(/^http/,'ws'),web=()=>base().replace(/^ws/,'http');
@@ -22,7 +22,7 @@ export class Live{
   this.hook(w);
   if(!this.beat)this.beat=setInterval(()=>{const t=performance.now();if(this.w?.readyState===1){if(this.state==='linked'){if(!this.on.token&&this.role==='race')keepLast(this.code);this.put({k:'ping',t});if(t-this.born>MOVE&&t-(this.tried||0)>4000){this.tried=t;this.move()}}if(t-this.heard>2200&&this.state==='linked'&&t-(this.tried||0)>3000){this.tried=t;this.move()}/* a second line beside the silent one: whichever answers first is used */if(t-this.heard>7000)this.kick()}else if(this.w?.readyState===0&&t-this.heard>(this.was?8000:70000))this.kick();if(this.state!=='linked'&&t-this.since>6000)this.on.status?.(this.state)},1000)}
  hook(w){w.onmessage=e=>{if(w!==this.w)return;this.heard=performance.now();let d;try{d=JSON.parse(e.data)}catch(_){return}this.take(d)};w.onclose=e=>{if(w!==this.w)return;if(this.next){this.w=null;return}if(e.code===4001){this.end('You opened this game in another tab, so this one left the room.');return}if(e.code===4002){dropLast();this.end('The host removed you from the room.');return}this.retry()};w.onerror=()=>{}}
- hi(revive){const i=this.on.hello?.()||{};return{k:'hi',make:this.make&&!this.was,code:this.code,revive,role:this.role==='watch'?'watch':this.want,token:this.on.token||token,id:this.id,prog:i.prog,lap:i.lap,gen:this.gen,v:this.bv,boss:this.boss,own:this.own,me:i.me,cfg:i.cfg,board:i.board,run:revive?i.run:null,seats:revive?i.seats:null}}
+ hi(revive){const i=this.on.hello?.()||{};return{k:'hi',make:this.make&&!this.was,code:this.code,revive,role:this.role==='watch'?'watch':this.want,token:this.on.token||token,uid:this.on.token?undefined:i.uid,cap:5,ver:VERSION,id:this.id,prog:i.prog,lap:i.lap,gen:this.gen,v:this.bv,boss:this.boss,own:this.own,me:i.me,cfg:i.cfg,board:i.board,run:revive?i.run:null,seats:revive?i.seats:null}}
  // Move to a fresh line while the old one still works
  move(){if(this.next||this.state!=='linked')return;const w=this.next=new WebSocket(ws()),stop=()=>{if(this.next===w)this.next=null;w.onopen=w.onmessage=w.onclose=null;try{w.close()}catch(e){}if(!this.w)this.retry()},late=setTimeout(stop,9000);
   w.onopen=()=>w.send(JSON.stringify(this.hi(false)));w.onclose=()=>{clearTimeout(late);stop()};
@@ -33,7 +33,7 @@ export class Live{
  renew(){if(this.state==='off')return;if(this.gap)this.gap=performance.now();if(this.w?.readyState===0&&performance.now()-this.heard<4000)return;if(this.w?.readyState!==1){this.tries=0;this.kick();return}const h=this.heard;this.put({k:'ping',t:performance.now()});setTimeout(()=>{if(this.heard===h&&this.w?.readyState===1)this.kick()},2500)}
  get slowStart(){return this.state!=='linked'&&performance.now()-this.since>5000}
  take(d){if(!d||typeof d!=='object')return;
-  if(d.k==='pong'){const r=performance.now()-d.t;if(r>=0&&Number.isFinite(d.h)){this.rtt=this.rtt?this.rtt*.8+r*.2:r;const S=this.samples;S.push([r,d.h+r/2-performance.now()]);if(S.length>12)S.shift();this.goal=S.reduce((a,b)=>b[0]<a[0]?b:a)[1];if(!this.set0||Math.abs(this.goal-this.offset)>250){this.offset=this.goal;if(S.length>4)this.set0=true}}}
+  if(d.k==='pong'){const r=performance.now()-d.t;if(r>=0&&Number.isFinite(d.h)){this.rtt=this.rtt?this.rtt*.8+r*.2:r;const S=this.samples,o=d.h+r/2-performance.now();/* the phone slept and its clock stood still: what was measured before is worthless */if(S.length&&Math.abs(o-S[S.length-1][1])>r/2+S[S.length-1][0]/2+400)S.length=0;S.push([r,o]);if(S.length>12)S.shift();this.goal=S.reduce((a,b)=>b[0]<a[0]?b:a)[1];if(!this.set0||Math.abs(this.goal-this.offset)>250){this.offset=this.goal;if(S.length>4)this.set0=true}}}
   else if(d.k==='w'){if(Array.isArray(d.s))for(let i=0;i<d.s.length;i+=2)this.on.state?.(d.s[i+1],d.s[i]|0)}
   else if(d.k==='role'){const back=this.was,moved=this.moved;this.moved=false;if(!moved)this.born=performance.now();this.miss=0;this.role=d.role==='watch'?'watch':'race';this.id=d.id|0;this.code=d.code;this.gen=d.gen;this.own=!!d.own;this.can=d.can|0;this.seat={prog:d.prog||0,lap:d.lap||0};this.was=true;this.tries=0;if(!back||!this.set0){this.offset=d.h-performance.now();this.samples=[]}else if(Math.abs(d.h-performance.now()-this.offset)>3000){this.offset=d.h-performance.now();this.samples=[];this.set0=false}this.setBoss(d.boss);const gap=this.gap;this.gap=0;for(let i=0;i<6;i++)setTimeout(()=>this.put({k:'ping',t:performance.now()}),i*150);this.set('linked');if(moved&&!gap);else if(back)this.on.gap?.(false);else this.on.open?.(!!d.asked)}
   else if(d.k==='none'){this.miss=(this.miss||0)+1;if(!this.was&&this.miss>=6){this.end('No room with that code. Check the code, and that the room is still open.');return}const w=this.w;this.w=null;if(w){w.onclose=w.onmessage=w.onopen=null;try{w.close()}catch(e){}}if(this.was&&!this.gap)this.gap=performance.now();clearTimeout(this.again);this.again=setTimeout(()=>this.open(),200)}
@@ -41,7 +41,10 @@ export class Live{
  setBoss(id){if(!Number.isInteger(id)||id===this.bossId)return;const was=this.boss,first=this.bossId<0;this.bossId=id;this.boss=this.role==='race'&&id===this.id;if(this.boss!==was||!first)this.on.boss?.(this.boss,first)}
  put(o){try{if(this.w?.readyState===1)this.w.send(JSON.stringify(o))}catch(e){}}
  send(o){this.put(o)}all(){}to(){}relay(){}
- sendState(d,p){if(this.w?.readyState===1&&this.w.bufferedAmount<3000)this.put({k:'s',d,p})}
+ // A slow line skips a few, but never falls silent: talking must not hide the car
+ sendState(d,p){const t=performance.now(),q=this.w?.bufferedAmount||0;if(this.w?.readyState===1&&(q<9000||q<60000&&t-(this.sentT||0)>240)){this.sentT=t;this.put({k:'s',d,p})}}
+ // Read the shared clock afresh
+ tune(){this.samples=[];for(let i=0;i<5;i++)setTimeout(()=>this.put({k:'ping',t:performance.now()}),i*120)}
  set(s,m){this.state=s;this.on.status?.(s,m)}
  stop(){clearInterval(this.beat);this.beat=null;clearTimeout(this.again);const x=this.next;this.next=null;if(x){x.onopen=x.onmessage=x.onclose=null;try{x.close()}catch(e){}}const w=this.w;this.w=null;if(w){w.onclose=w.onmessage=w.onopen=null;setTimeout(()=>{try{w.close()}catch(e){}},200)}}
  end(m){const was=this.was;this.stop();this.state='off';if(was)this.on.lost?.(m);else this.set('failed',m)}

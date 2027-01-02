@@ -23,7 +23,9 @@ export class Echo{
   if(this.avg<.56)this.g*=.985;this.g=Math.max(.04,this.g);return best>.8&&m<this.g*loud*3||m<this.g*loud*(best>.6?1.7:1.15)}}
 export class Voice{
  // on: {send(piece, last), state('off'|'wait'|'live'|'no')}
- constructor(snd,on){this.snd=snd;this.on=on;this.who=new Map();this.want=false;this.echo=new Echo();this.vol=1;this.keep=12000}
+ constructor(snd,on){this.snd=snd;this.on=on;this.who=new Map();this.want=false;this.echo=new Echo();this.vol=1;this.keep=12000;this.levels=new Map()}
+ // One person louder, softer or silent, for me only. v: 0 to 1.5
+ level(id,v){v=clamp(+v||0,0,1.5);this.levels.set(id,v);const w=this.who.get(id);if(w?.g&&this.snd.c)w.g.gain.setTargetAtTime(v,this.snd.c.currentTime,.03)}
  async start(){if(this.want)return;this.want=true;this.on.state('wait');this.snd.start();const c=this.snd.c;try{if(!navigator.mediaDevices?.getUserMedia||!c)throw 0;clearTimeout(this.idle);if(!this.stream||!this.stream.active){this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});this.src=c.createMediaStreamSource(this.stream)}}catch(e){this.want=false;this.on.state('no');return}
   if(!this.want){this.rest();return}this.noise=.006;this.open=0;this.out=[];this.back=[];const mute=this.mute=c.createGain();mute.gain.value=0;
   try{if(!c.audioWorklet)throw 0;await(c.micReady||(c.micReady=c.audioWorklet.addModule(new URL('./mic-worklet.js',import.meta.url).href)));const n=this.node=new AudioWorkletNode(c,'mic',{numberOfInputs:1,numberOfOutputs:1});n.port.onmessage=e=>this.frame(e.data)}
@@ -40,12 +42,12 @@ export class Voice{
  // Let go of the microphone a little after the last word, so the phone's sound goes back to normal
  rest(){clearTimeout(this.idle);this.idle=setTimeout(()=>{if(this.want)return;this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.src=null},this.keep)}
  // Someone else's voice. Each has a small store of sound in hand that grows when their pieces arrive unevenly, so a bad line makes it later, not broken
- hear(id,piece,last){const s=this.snd,c=s.c,w=this.who.get(id)||{next:0,lead:.24,good:0,end:0};this.who.set(id,w);if(!c||c.state!=='running')return;if(!piece){w.open=false;return}let f;try{f=decode(piece)}catch(e){return}if(f.length<8)return;
+ hear(id,piece,last){const s=this.snd,c=s.c,w=this.who.get(id)||{next:0,lead:.24,good:0,end:0};this.who.set(id,w);if(!c||c.state!=='running')return;const lv=this.levels.get(id)??1;if(lv<=0){w.open=false;w.next=w.end=0;return}if(!piece){w.open=false;return}let f;try{f=decode(piece)}catch(e){return}if(f.length<8)return;
   const t=c.currentTime,was=w.open;let fresh=false;if(w.next<t+.008){if(was){w.lead=Math.min(.75,w.lead+.13);w.good=0;w.broke=(w.broke||0)+1}fresh=true;w.next=t+w.lead;w.end=0}else if(w.next-t>1.5)return;else if(++w.good>100){w.good=0;w.lead=Math.max(.18,w.lead-.05)}w.open=!last;
   // Twice the samples, joined smoothly to the piece before
   const n=f.length,b=c.createBuffer(1,n*2,RATE*2),d=b.getChannelData(0);let p=w.end;for(let i=0;i<n;i++){d[i*2]=(p+f[i])/2;d[i*2+1]=p=f[i]}w.end=p;if(fresh)for(let i=0;i<120;i++)d[i]*=i/120;if(last){for(let i=0;i<240;i++)d[n*2-1-i]*=i/240;w.end=0}
-  if(!this.vb){const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=6;this.vb=c.createGain();this.vb.connect(k).connect(c.destination)}this.vb.gain.value=1.5*this.vol;const q=c.createBufferSource();q.buffer=b;q.connect(this.vb);q.start(w.next);q.onended=()=>q.disconnect();
-  const E=[];for(let i=0;i<n;i+=FRAME)E.push(rms(f,i,Math.min(n,i+FRAME))*1.5*this.vol);this.echo.played(w.next,E);const stop=w.next+n/RATE;w.next=stop;
+  if(!this.vb){const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=6;this.vb=c.createGain();this.vb.connect(k).connect(c.destination)}this.vb.gain.value=1.5*this.vol;const q=c.createBufferSource();q.buffer=b;if(!w.g){w.g=c.createGain();w.g.connect(this.vb);w.g.gain.value=lv}q.connect(w.g);q.start(w.next);q.onended=()=>q.disconnect();
+  const E=[];for(let i=0;i<n;i+=FRAME)E.push(rms(f,i,Math.min(n,i+FRAME))*1.5*this.vol*lv);this.echo.played(w.next,E);const stop=w.next+n/RATE;w.next=stop;
   // The engines step back while someone speaks
   if(s.bus){s.bus.gain.cancelScheduledValues(t);s.bus.gain.setTargetAtTime(.25,t,.05);s.bus.gain.setTargetAtTime(1,stop+.35,.25)}}
  end(){this.stop();clearTimeout(this.idle);this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.src=null}}
