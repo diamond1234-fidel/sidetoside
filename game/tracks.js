@@ -2,8 +2,10 @@
 import{World}from'../physics/surface.js';import{clamp,smooth}from'../physics/math.js';
 export const TENS=[20000,50000,100000]; // m, how long the ten-turn road can be
 export const MAXLEN=10000; // m, the longest drag strip
-export const TRACKS={forest:'Pine Lake',city:'Neon Harbour',bend:'One turn',ten:'Ten turns',drag:'Drag strip',circuit:'Copper Bay',lagos:'Lagoon City',peak:'Cloud Mountain',beach:'Sunset Beach',ground:'Playground'};
-export const strip=k=>k==='drag'||k==='bend'||k==='ten'; // from a start line to a finish line, not laps
+import{PARTS,isPasso,passo}from'./passo.js';
+export{PARTS,isPasso};
+export const TRACKS={forest:'Pine Lake',...Object.fromEntries(Object.entries(PARTS).map(([k,v])=>[k,v[0]])),city:'Neon Harbour',bend:'One turn',ten:'Ten turns',drag:'Drag strip',circuit:'Copper Bay',lagos:'Lagoon City',peak:'Cloud Mountain',beach:'Sunset Beach',ground:'Playground'};
+export const strip=k=>k==='drag'||k==='bend'||k==='ten'||isPasso(k); // from a start line to a finish line, not laps
 export const BENDS=[30,60,90];
 const spline=(c,n)=>{const out=[],m=c.length;for(let i=0;i<m;i++){const[a,b,d,e]=[c[(i+m-1)%m],c[i],c[(i+1)%m],c[(i+2)%m]];for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=j=>.5*(2*b[j]+(d[j]-a[j])*t+(2*a[j]-5*b[j]+4*d[j]-e[j])*t2+(3*b[j]-a[j]-3*d[j]+e[j])*t3);out.push([f(0),f(1)])}}return out};
 export const LANE=4.4,strips=[6,10,15,20]; // m a lane, and the lane counts a strip can have
@@ -88,4 +90,4 @@ export function testGround(){
  const walls=[{x:20,z:440,hx:5,hz:1,h:1.7},{x:18,z:540,hx:5,hz:1,h:1.7,a:Math.PI/4},{x:20,z:350,r:.3,h:3.4}],w=new World({surface,shape,walls});
  const cones=[];for(let i=0;i<9;i++)cones.push([-2,150+i*18]);for(const[r,x,z]of[[14,-120,120],[14,-215,120]])for(let i=0;i<10;i++){const a=i/10*2*Math.PI;cones.push([x+r*Math.cos(a),z+r*Math.sin(a)])}
  return{kind:'ground',world:w,walls,cones,spawn:i=>({x:i?4:0,z:-20,a:0}),places:{'Main straight':[0,-20,0],'Drift pad':[-168,20,0],'Road surfaces':[72,-30,0],'Rough road':[-23,10,0],'Hill':[-23,330,0],'Cones':[-.6,90,0],'Crash wall':[20,390,0]}}}
-export const makeTrack=(k,o={})=>k==='drag'?dragStrip(o.length,o.cars):k==='bend'?bendRoad(o.length,o.deg,o.cars):k==='ten'?tenRoad(o.length,o.cars):LOOPS[k]?LOOPS[k]():testGround();
+export const makeTrack=(k,o={})=>isPasso(k)?passo(k):k==='drag'?dragStrip(o.length,o.cars):k==='bend'?bendRoad(o.length,o.deg,o.cars):k==='ten'?tenRoad(o.length,o.cars):LOOPS[k]?LOOPS[k]():testGround();

@@ -2,7 +2,7 @@
 // your car. It sees the road, the other cars, the traffic and the power-ups, and it can be switched on and off at any moment.
 import{clamp,RAD}from'../physics/math.js';import{course}from'./bots.js';import{decide,roadside,moment}from'./brain.js';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-export const TUNE={grip:.88,brk:13,drift:1,gain:2.6,look:.8,k:.1,end:.03,need:.5,calm:3,long:1.2,safe:1.02};
+export const TUNE={thin:1,edge:2.3,grip:.82,brk:13,drift:0,gain:2.6,look:.8,k:.1,end:.03,need:.5,calm:3,long:1.2,safe:1.02};
 const x0=l=>l.some(x=>x.v<0&&x.d>0&&x.d<200);
 export class Autodrive{
  constructor(){this.on=false;this.track=null}
@@ -11,7 +11,7 @@ export class Autodrive{
  can(t){return!!t?.guide}
  // o: {T, others, traffic, powers, arcade, held, use, top, finish}
  step(dt,c,t,o){const g=t.guide(c.pos[0],c.pos[2]);if(!g||c.local[2]<-1){this.out={k:0,gas:1,brake:0,nitro:false,v:20};return this.out}
-  if(this.track!==t||this.kind!==(o.arcade?2:0)+!!o.road){this.track=t;this.kind=(o.arcade?2:0)+!!o.road;this.C=course(t,o.arcade,o.arcade&&o.road?{...TUNE,grip:(TUNE.grip??.86)*.72,brk:(TUNE.brk??11)*.85}:TUNE)}const L=this.C,loop=L.loop,v=Math.max(1,c.speed),s=loop?t.near(c.pos[0],c.pos[2]).i*t.step:t.along?t.along(c.pos[0],c.pos[2]).s:c.pos[2],half=t.half-1.7,off=g.off;
+  if(this.track!==t||this.kind!==(o.arcade?2:0)+!!o.road){this.track=t;this.kind=(o.arcade?2:0)+!!o.road;this.C=course(t,o.arcade,o.arcade&&o.road?{...TUNE,grip:(TUNE.grip??.86)*.72,brk:(TUNE.brk??11)*.85}:t.passo?{...TUNE,grip:TUNE.grip*TUNE.thin}:TUNE)}const L=this.C,loop=L.loop,v=Math.max(1,c.speed),s=loop?t.near(c.pos[0],c.pos[2]).i*t.step:t.along?t.along(c.pos[0],c.pos[2]).s:c.pos[2],half=t.half-Math.min(TUNE.edge,t.half*.36),off=g.off;
   // Too fast for what's ahead?
   const mu=(c.wheels?.[0]?.gr.s.mu||1)*((c.wheels?.[0]?.gr.water||0)>.3?.85:1)*(o.arcade?1:clamp((c.tyres[0].out.mu||1)/1.05,.5,1.25)),q=Math.sqrt(mu),q0=q,glide=o.cap>0,lim=glide?o.cap:Math.min(L.limit(s+v*.06),L.limit(s+v*.2))*q,ahead=glide?1e3:Math.min(L.limit(s+v),L.limit(s+v*2))*q;
   const drag=t.id==='drag';if(this.home===undefined||o.T<.5)this.home=off;

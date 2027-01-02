@@ -1,6 +1,6 @@
 // The room's scoreboard. The host keeps it and sends it to everyone.
-import{fmt,metres,MARKS,SPEEDS}from'./race.js';import{TRACKS,strip}from'./tracks.js';
-const what=r=>r.md?{ko:'Knockout',drift:'Drift battle',cops:'Police chase'}[r.md]:r.track==='drag'?metres(r.length):r.track==='bend'?`${metres(r.length)}, one turn`:r.track==='ten'?`${metres(r.length)}, ten turns`:`${r.laps+(r.laps===1?' lap':' laps')}`;
+import{fmt,metres,MARKS,SPEEDS}from'./race.js';import{TRACKS,strip,isPasso}from'./tracks.js';
+const what=r=>r.md?{ko:'Knockout',drift:'Drift battle',cops:'Police chase'}[r.md]:r.track==='drag'?metres(r.length):isPasso(r.track)?metres(r.length):r.track==='bend'?`${metres(r.length)}, one turn`:r.track==='ten'?`${metres(r.length)}, ten turns`:`${r.laps+(r.laps===1?' lap':' laps')}`;
 const N=x=>Number.isFinite(x)?x:null;
 export const blank=()=>({wins:{},races:[]});
 // Order of finish. Whoever has no result yet, or left, comes last

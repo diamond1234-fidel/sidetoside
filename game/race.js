@@ -8,7 +8,7 @@ export const JUMP=1; // s added for a false start, on top of giving back the hea
 export class Race{
  constructor(track,laps){this.track=track;this.laps=laps||3;this.phase='free';this.at=0;this.reset()}
  reset(){this.lap=0;this.gate=0;this.idx=null;this.t=0;this.times=[];this.lapAt=0;this.cross=null;this.t100=null;this.half=null;this.foul=false;this.result=null;this.top=0;this.prog=0}
- grid(at,car){this.reset();this.at=at;this.phase='grid';this.z0=this.dist(car);this.p0=[car.pos[0],car.pos[2]];this.marks=this.track.kind==='drag'?MARKS.filter(m=>m[0]<this.track.length-1):[];this.mi=this.vi=0;this.idx=null}
+ grid(at,car){this.reset();this.at=at;this.phase='grid';this.z0=this.track.grid?0:this.dist(car);this.p0=[car.pos[0],car.pos[2]];this.marks=this.track.kind==='drag'?MARKS.filter(m=>m[0]<this.track.length-1):[];this.mi=this.vi=0;this.idx=null}
  dist(c){const t=this.track;return t.along?t.along(c.pos[0],c.pos[2]).s:c.pos[2]}
  // Moving off before green. The clock runs from that moment, and the finish adds the penalty
  early(T,car){if(this.phase!=='grid'||T>=0||Math.hypot(car.pos[0]-this.p0[0],car.pos[2]-this.p0[1])<.3)return;this.foul=true;this.phase='go';this.cross=T;this.onFoul?.()}
@@ -21,8 +21,8 @@ export class Race{
  step(now,car){const k=this.track.kind;if(this.phase==='free'){if(k==='circuit')this.lapStep(now,car,true);return}if(this.phase==='done'){return}
   const T=(now-this.at)/1000;this.T=T;this.top=Math.max(this.top,car.speed);
   if(k==='drag'){const s=this.dist(car)-this.z0;this.prog=Math.max(0,s);this.early(T,car);
-   if(this.phase==='grid'&&T>=0)this.phase='go';if(this.phase!=='go')return;if(this.cross===null&&s>.3)this.cross=T;this.t=this.cross===null?0:T-this.cross;
-   if(this.t100===null&&car.speed>=100/3.6)this.t100=this.t;this.fast(this.t,T,car);if(this.mi<this.marks.length&&s>=this.marks[this.mi][0]+.3)this.note('d'+this.marks[this.mi++][0],this.t,T,car);if(this.half===null&&s>this.track.length/2)this.half=this.t;if(s>=this.track.length+.3){this.note('end',this.t,T,car);this.finish({et:this.t+(this.foul?JUMP:0),rt:this.cross,total:T+this.pen,pen:this.pen,speed:car.speed*3.6,t100:this.t100,half:this.half,foul:this.foul})}}
+   if(this.phase==='grid'&&T>=0)this.phase='go';if(this.phase!=='go')return;if(this.cross===null&&s>.3)this.cross=T;this.t=this.track.grid?T:this.cross===null?0:T-this.cross;
+   if(this.t100===null&&car.speed>=100/3.6)this.t100=this.t;this.fast(this.t,T,car);if(this.mi<this.marks.length&&s>=this.marks[this.mi][0]+.3)this.note('d'+this.marks[this.mi++][0],this.t,T,car);if(this.half===null&&s>this.track.length/2)this.half=this.t;if(s>=this.track.length+.3){this.note('end',this.t,T,car);this.finish({et:this.track.grid?T+this.pen:this.t+(this.foul?JUMP:0),rt:this.cross,total:T+this.pen,pen:this.pen,speed:car.speed*3.6,t100:this.t100,half:this.half,foul:this.foul})}}
   else{this.early(T,car);if(this.foul&&!this.lapAt){this.lapAt=now;this.idx=null}if(this.phase==='grid'){if(T<0)return;this.phase='go';this.lapAt=this.at;this.idx=null}this.t=(now-this.lapAt)/1000;this.fast(T,T,car);this.lapStep(now,car,false)}}
  lapStep(now,car,free){const t=this.track,q=t.near(car.pos[0],car.pos[2]);if(!q)return;const N=t.N,i=q.i,was=this.idx;this.idx=i;if(was===null){this.gate=i>N*.88?-1:0;return}
   const g=i/N*4|0;if(g===this.gate+1&&g<4&&this.gate>=0)this.gate=g;

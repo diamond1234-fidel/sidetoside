@@ -1,0 +1,3 @@
+menu.mp3 and race.mp3 are original music made for Side by Side with computer code (no recordings, samples or other people's tunes in them).
+Made: 2 January 2027. Free to use in this game. Nothing was downloaded or copied.
+The crash, gear and tyre sounds are worked out by code in game/foley.js, from Strada (MIT licence, see real/STRADA-LICENSE.txt).
